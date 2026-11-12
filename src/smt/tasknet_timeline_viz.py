@@ -371,8 +371,23 @@ def _draw_rate_plot(ax, timeline_id, x_times, values, zone_times):
         # Calculate where we'd end up with just rate evolution
         expected_end_value = start_value + rate * duration
 
+        # Clamped by the timeline's bounds: the value moved at `rate` until it hit the
+        # bound (end_value) and then stayed there. Draw the ramp to the bound and the
+        # flat run, not an overshoot followed by a vertical drop.
+        clamped = (rate != 0
+                   and abs(end_value - expected_end_value) > 1e-6
+                   and (end_value - start_value) * rate >= 0
+                   and abs(end_value - start_value) < abs(rate * duration))
+
+        if clamped:
+            hit_time = zone_start + (end_value - start_value) / rate
+            if hit_time > zone_start + 1e-9:
+                plot_times.append(hit_time)
+                plot_values.append(end_value)
+            plot_times.append(zone_end)
+            plot_values.append(end_value)
         # Check for assignment at END of this zone (POST impact)
-        if abs(end_value - expected_end_value) > 1e-6:
+        elif abs(end_value - expected_end_value) > 1e-6:
             # Assignment at zone end: draw to expected value, then vertical drop
             plot_times.append(zone_end)
             plot_values.append(expected_end_value)
