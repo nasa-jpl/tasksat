@@ -178,6 +178,8 @@ The exact schedule may differ between versions of TaskSAT and Z3; any schedule s
 
 ## Use TaskSAT in VS Code
 
+![TaskSAT in VS Code: a TaskNet model beside its verification report](/img/vscode-window.png)
+
 TaskSAT's user interface is a VS Code extension. It runs the same verifier as the
 command line and shows the results inside the editor:
 

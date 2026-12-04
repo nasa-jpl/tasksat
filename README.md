@@ -1,4 +1,6 @@
-# TaskSAT 
+# TaskSAT
+
+![TaskSAT in VS Code: a TaskNet model beside its verification report](website/static/img/vscode-window.png)
 
 TaskSAT is a domain-specific language and tool for modeling and verifying task scheduling problems with rich temporal and resource constraints, combining a declarative specification language with SMT-based automated reasoning using Z3. It can be applied to scheduling problems in autonomous systems, such as spacecraft and rover operations.
 
