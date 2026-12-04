@@ -11,7 +11,7 @@ import { TimelineView, destroyCharts, destroyChartsIn, renderAllTimelines, rende
 
 declare function acquireVsCodeApi(): { postMessage(m: WebviewToHost): void; getState(): unknown; setState(s: unknown): void };
 const vscode = acquireVsCodeApi();
-interface UiState { timelineView?: TimelineView; singleTimeline?: string }
+interface UiState { timelineView?: TimelineView; singleTimeline?: string; showCommand?: boolean }
 const uiState = (): UiState => (vscode.getState() as UiState | undefined) ?? {};
 const send = (m: WebviewToHost) => vscode.postMessage(m);
 
@@ -115,17 +115,49 @@ function header(d: ReportData): HTMLElement {
       kv('Verified', m.timestamp ? new Date(m.timestamp).toLocaleString() : ''),
       kv('Total', m.duration_sec !== undefined ? `${m.duration_sec} s` : ''),
       m.validity_check_sec !== undefined ? kv('Validity', `${m.validity_check_sec} s`) : null,
-      m.property_check_sec !== undefined ? kv('Properties', `${m.property_check_sec} s`) : null),
-    d.terminalCommand ? commandRow(d.terminalCommand, d.cwd) : null,
+      m.property_check_sec !== undefined ? kv('Properties', `${m.property_check_sec} s`) : null,
+      d.terminalCommand ? commandButtons() : null),
+    d.terminalCommand ? commandBox(d.terminalCommand, d.cwd) : null,
     helpPanel());
 }
 
-/** The exact command of this run, to copy or re-run in a terminal. */
-function commandRow(cmd: string, cwd: string): HTMLElement {
-  return h('div', { class: 'command-row' },
-    h('code', { class: 'command', title: `Runs in ${cwd}` }, cmd),
-    h('button', { class: 'btn small', title: 'Copy the command (with cd to the workspace folder)', onclick: () => send({ type: 'copyCommand' }) }, 'Copy'),
-    h('button', { class: 'btn small', title: 'Type the command into a terminal — press Enter there to run it', onclick: () => send({ type: 'runInTerminal' }) }, 'Run in terminal'));
+/**
+ * Show / Copy the exact command of this run. The command is long (absolute paths),
+ * so it is hidden behind "Show command"; whether the box is open is remembered
+ * across runs and refreshes (webview state).
+ */
+function commandButtons(): HTMLElement {
+  const label = () => (uiState().showCommand ? 'Hide command' : 'Show command');
+  const toggle = h('button', {
+    class: 'btn small', id: 'toggle-command', title: 'Show the exact terminal command of this run',
+    onclick: () => {
+      const show = !uiState().showCommand;
+      vscode.setState({ ...uiState(), showCommand: show });
+      const box = document.getElementById('command-box');
+      if (box) box.hidden = !show;
+      toggle.textContent = label();
+    },
+  }, label());
+  const copy = h('button', {
+    class: 'btn small', title: 'Copy the command (with cd to the workspace folder)',
+    onclick: () => {
+      send({ type: 'copyCommand' });
+      copy.textContent = 'Copied';
+      setTimeout(() => { copy.textContent = 'Copy command'; }, 1200);
+    },
+  }, 'Copy command');
+  return h('span', { class: 'command-buttons' }, toggle, copy);
+}
+
+function commandBox(cmd: string, cwd: string): HTMLElement {
+  return h('div', { class: 'command-box', id: 'command-box', hidden: !uiState().showCommand },
+    h('div', { class: 'command-box-head' },
+      h('span', { class: 'muted small' }, `Runs in ${cwd}`),
+      h('button', {
+        class: 'btn small', title: 'Type the command into a terminal — press Enter there to run it',
+        onclick: () => send({ type: 'runInTerminal' }),
+      }, 'Run in terminal')),
+    h('pre', { class: 'command' }, cmd));
 }
 
 /** "?" in the header toggles this: what each part of the report means. */

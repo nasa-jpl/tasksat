@@ -23,8 +23,9 @@ The TaskSAT user interface (the earlier Flask web UI was retired on 2026-12-04; 
   earlier runs. Follows the VS Code color theme.
 - **Sidebar** (TaskSAT icon in the activity bar): every `.tn` in the workspace
   grouped by folder, with the latest verdict; expand a model for its run history.
-- **Terminal parity**: the report header shows the exact command of the run, with
-  **Copy** and **Run in terminal** (typed into a terminal; press Enter to run).
+- **Terminal parity**: **Show command** / **Copy command** in the report header give
+  the exact command of the run; the shown command has **Run in terminal** (typed into
+  a terminal; press Enter to run).
 - **Help**: Getting Started walkthrough (Help › Get Started, or *TaskSAT: Getting
   Started Walkthrough*), a **?** panel in the report, and a **Documentation** view in
   the sidebar linking the published docs site (or the local Markdown sources).

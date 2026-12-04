@@ -192,8 +192,8 @@ command line and shows the results inside the editor:
   structure diagrams and console output.
 - **Sidebar**: every `.tn` file in the workspace with its latest verdict and run
   history; right-click to delete runs (they go to the Trash).
-- **Terminal**: the report shows the exact command of each run, with *Copy* and
-  *Run in terminal*. Runs started from the terminal appear in VS Code too.
+- **Terminal**: *Show command* / *Copy command* in the report give the exact command
+  of each run, which you can also *Run in terminal*. Runs started from the terminal appear in VS Code too.
 
 **Install** (needs [Node.js](https://nodejs.org) 20 or later, to build the extension):
 
@@ -228,7 +228,8 @@ schedule exists). The panel follows your VS Code colour theme.
 
 The header shows the verdict, the run (pick an earlier one from **Run**), the mode
 and the time spent per phase. **Verify** and **Options…** re-run the model; **?**
-explains the report; **Open source** jumps to the `.tn` file.
+explains the report; **Open source** jumps to the `.tn` file. **Show command** reveals the exact terminal command of the run (with
+**Run in terminal**), and **Copy command** copies it.
 
 The **Verification checks** table lists every check that applies, with its logical
 form (∃ = exists, ∀ = for all, over the initial state and then the schedule):

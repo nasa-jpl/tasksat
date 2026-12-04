@@ -190,8 +190,16 @@ summary .seg { margin-left: 0.6rem; }
 .stack-tools label { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.6rem; }
 
 /* --- command row / help --- */
-.command-row { display: flex; align-items: center; gap: 0.2rem; margin-top: 0.5rem; flex-wrap: wrap; }
-.command-row .command { margin-top: 0; user-select: all; overflow-wrap: anywhere; }
+.command-buttons { display: inline-flex; gap: 0.3rem; margin-left: auto; }
+.command-box { margin-top: 0.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 4px; background: var(--card-bg); }
+.command-box[hidden] { display: none; }
+.command-box-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.command-box .command {
+  display: block; margin: 0.4rem 0 0; color: var(--vscode-foreground);
+  font-family: var(--vscode-editor-font-family); font-size: 0.85em;
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+  background: none; padding: 0; border: none;
+}
 .help { max-height: 45vh; overflow: auto; margin-top: 0.6rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 4px; background: var(--card-bg); }
 .help[hidden] { display: none; }
 .help-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 1.5rem; }
