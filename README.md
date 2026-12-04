@@ -29,6 +29,8 @@ code --install-extension tasksat-0.1.0.vsix
 
 Then open the repository folder in VS Code. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
 
+**Former web UI.** The browser-based interface (`src/smt/tasknet_web.py`) was retired in December 2026 in favour of the VS Code extension. The last version that includes it is tagged [`web-ui-final`](https://github.com/nasa-jpl/tasksat/tree/web-ui-final): check it out with `git checkout web-ui-final`, or [download it as a zip](https://github.com/nasa-jpl/tasksat/archive/refs/tags/web-ui-final.zip).
+
 
 ## License, Copyright, Permissions, Disclaimer
 
