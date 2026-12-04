@@ -1377,8 +1377,8 @@ package; without it, the two panels are written as separate `_relations`/`_timel
 Alternatively, the verifier itself can render **just** the structure diagram — parse-only,
 with no transforms and no solve — via `--structure-only`. This is a fast way to eyeball a
 spec's structure (it is meaningful even for tasknets that are UNSAT or slow to solve), and it
-writes the diagram to the normal run location (`.tasksat/schedules/<name>/latest/structure.png`)
-so the web UI picks it up:
+writes the diagram to the normal run location (`.tasksat/schedules/<key>/latest/structure.png`),
+where the VS Code report picks it up:
 
 ```bash
 python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn --structure-only
@@ -1407,15 +1407,13 @@ python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn --stru
   color per session, and are labeled `instance / subtask` (e.g. `drive1 / preheat`) rather
   than the flattened `drive1__preheat`.
 
-### In the web UI
+### In VS Code
 
 When you verify a tasknet, the structure diagram is generated automatically and shown in the
-web interface: a collapsible **TaskNet Structure Visualization** card on the tasknet detail
-page (and in the verification report), alongside the existing Gantt and Timeline Evolution
-views. You do not have to run a full verification to see it, though — a **Show structure**
-button on the detail page renders (or refreshes) the diagram on its own (parse-only, no
-solve), so you can inspect structure while iterating on a spec, even one that is UNSAT or slow
-to solve.
+report panel, alongside the Gantt chart and the timeline charts. You do not have to run a full
+verification to see it, though — **TaskSAT: Show Structure** (editor title bar menu or the
+sidebar) renders the diagram on its own (parse-only, no solve), so you can inspect structure
+while iterating on a spec, even one that is UNSAT or slow to solve.
 
 The Gantt and Timeline Evolution charts grow taller with the number of task rows so rows
 never overlap, and are shown in a scrollable, drag-to-resize panel (pan both axes; click to

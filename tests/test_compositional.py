@@ -191,7 +191,7 @@ class TestCompositionalPropertiesJson:
     sub-statuses (protects the Phase-3.5 result-append in tasknet_verifier.py)."""
 
     def _latest_properties(self, stem):
-        path = (PROJECT_ROOT / '.tasksat' / 'schedules' / stem / 'latest'
+        path = (PROJECT_ROOT / '.tasksat' / 'schedules' / 'tests' / 'tasknet_files' / 'valid' / f'{stem}.tn' / 'latest'
                 / 'properties.json')
         with open(path) as f:
             return json.load(f)

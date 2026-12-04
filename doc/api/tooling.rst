@@ -1,13 +1,7 @@
-Web UI and tooling
-==================
+Tooling
+=======
 
-The browser interface for exploring verification results, and the utilities
-that generate documentation from the parser.
-
-``tasknet_web``
----------------
-
-.. automodule:: tasknet_web
+Utilities that generate documentation from the parser.
 
 ``extract_grammar``
 -------------------

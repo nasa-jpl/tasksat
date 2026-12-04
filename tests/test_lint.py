@@ -219,8 +219,8 @@ class TestCLI:
         assert '--no-lint' in out and '--lint-only' in out
 
 
-class TestArtifactAndWebUI:
-    """`lint.json` and the Lint card on the verification report."""
+class TestArtifact:
+    """`lint.json`, which the VS Code report renders as its Lint card."""
 
     SRC = ("tasknet LintArtifact {\n  end = 1000;\n"
            "  timelines { mode : state(off, on) = off; spare : atomic = 0; }\n"
@@ -237,7 +237,7 @@ class TestArtifactAndWebUI:
             [sys.executable, str(PROJECT_ROOT / 'src' / 'smt' / 'tasknet_verifier.py'),
              str(src), '--timeout', '20'],
             capture_output=True, text=True, cwd=tmp_path)
-        return tmp_path / '.tasksat' / 'schedules' / 'lintartifact' / 'latest'
+        return tmp_path / '.tasksat' / 'schedules' / 'lintartifact.tn' / 'latest'
 
     def test_lint_json_written_on_the_unsat_path(self, run_dir):
         import json
@@ -256,46 +256,5 @@ class TestArtifactAndWebUI:
         subprocess.run(
             [sys.executable, str(PROJECT_ROOT / 'src' / 'smt' / 'tasknet_verifier.py'),
              str(src), '--timeout', '20'], capture_output=True, text=True, cwd=tmp_path)
-        d = tmp_path / '.tasksat' / 'schedules' / 'cleanrun' / 'latest'
+        d = tmp_path / '.tasksat' / 'schedules' / 'cleanrun.tn' / 'latest'
         assert d.exists() and not (d / 'lint.json').exists()
-
-    def test_report_page_renders_the_lint_card(self, tmp_path, monkeypatch):
-        import json
-        import tasknet_web as w
-        # The web app anchors its paths at the repo root, so point it at a temp tree
-        # rather than writing fixtures into the real .tasksat/.
-        sched = tmp_path / '.tasksat' / 'schedules' / 'x' / 'latest'
-        sched.mkdir(parents=True)
-        src = tmp_path / 'x.tn'
-        src.write_text(self.SRC)
-        (sched / 'metadata.json').write_text(json.dumps({
-            'source_path': str(src), 'status': 'unsat', 'timestamp': 'now',
-            'duration_sec': 0.1, 'mode': 'optimize'}))
-        (sched / 'lint.json').write_text(json.dumps([
-            {'severity': 'proven', 'rule': 'unsatisfiable-initial', 'message': 'M-PROVEN'},
-            {'severity': 'advisory', 'rule': 'unused-timeline', 'message': 'M-ADVISORY'}]))
-        monkeypatch.setattr(w, 'SCHEDULES_DIR', tmp_path / '.tasksat' / 'schedules')
-
-        w.app.config['TESTING'] = True
-        html = w.app.test_client().get('/report/x/latest').get_data(as_text=True)
-        assert '1 proven' in html and '1 advisory' in html
-        assert 'M-PROVEN' in html and 'M-ADVISORY' in html
-        # The proven block must come BEFORE the UNSAT core section: it is usually the
-        # reason for it, stated in the spec's own terms.
-        assert html.index('M-PROVEN') < html.index('UNSAT: No Valid Schedule Found')
-
-    def test_report_page_omits_the_card_when_clean(self, tmp_path, monkeypatch):
-        import json
-        import tasknet_web as w
-        sched = tmp_path / '.tasksat' / 'schedules' / 'y' / 'latest'
-        sched.mkdir(parents=True)
-        src = tmp_path / 'y.tn'
-        src.write_text(self.SRC)
-        (sched / 'metadata.json').write_text(json.dumps({
-            'source_path': str(src), 'status': 'sat', 'timestamp': 'now',
-            'duration_sec': 0.1, 'mode': 'optimize'}))
-        monkeypatch.setattr(w, 'SCHEDULES_DIR', tmp_path / '.tasksat' / 'schedules')
-
-        w.app.config['TESTING'] = True
-        html = w.app.test_client().get('/report/y/latest').get_data(as_text=True)
-        assert 'Proven unschedulable' not in html

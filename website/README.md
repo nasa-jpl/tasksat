@@ -71,7 +71,7 @@ website/
 
 ### Content model / single source of truth
 
-- The **project overview** (features, generated files, web UI, MEXEC, etc.)
+- The **project overview** (features, generated files, VS Code extension, MEXEC, etc.)
   lives only in `docs/intro.md`. The repo-root `README.md` is intentionally a
   short pointer to the site so the two never drift.
 - Developer/internal notes that are **not** meant for end users live in the
@@ -167,7 +167,7 @@ doc/api/                    # Sphinx sources (committed)
   pipeline.rst              #   ast, parser, transforms, wellformedness, smt,
                             #     realizability, compositional, verifier, printer
   visualization.rst         #   gantt, timeline/temporal/structure viz, color_utils
-  tooling.rst               #   web UI, grammar tooling
+  tooling.rst               #   grammar tooling
         │
         └─ npm run gen:api ──► website/static/api/   (generated HTML, gitignored)
                                        │

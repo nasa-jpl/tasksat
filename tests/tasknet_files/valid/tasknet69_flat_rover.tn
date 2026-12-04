@@ -1,4 +1,4 @@
-# tasknet69 — a FLAT rover network to fix with the LLM advisor in the web UI.
+# tasknet69 — a FLAT rover network to fix with the LLM advisor (tasknet_advisor.py).
 #
 # This is deliberately written the "dumb" way: the drive/charge cycle is
 # hand-unrolled into sixteen separate tasks (drive1, charge1, ..., drive8, charge8),

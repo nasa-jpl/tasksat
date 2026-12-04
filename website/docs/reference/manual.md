@@ -704,7 +704,7 @@ task drive2__drive   : Drive   { after drive2__preheat, drive1__preheat, drive1_
 ```
 
 **Inspect the expansion** with `--transform-only` (writes
-`.tasksat/transformed/<file>_transformed.tn`).
+`.tasksat/transformed/<folder>/<file>_transformed.tn`).
 
 **Benefits:**
 - **Grouping and reuse**: define a multi-step pattern once, instantiate it many times
@@ -1267,7 +1267,7 @@ else breaks. And the check adds no *guarantee* the solver does not already give:
 **speed and explanation**. That matters most where the solver cannot help, since lint is
 linear in the size of the spec and decides networks far too large to encode.
 
-Findings also appear in the web UI, as a **Lint** card on the verification report
+Findings also appear in VS Code, in the Problems panel and as a **Lint** card on the report
 above the UNSAT section, and are written to `lint.json` beside the run's other
 artifacts.
 
@@ -1333,7 +1333,7 @@ python src/smt/tasknet_verifier.py tasknet.tn --timeout 10
 
 The limit applies to the Phase-1 validity solve (and its second core). If the
 solve exceeds it, the run stops with status `timeout` — recorded in
-`metadata.json` and shown in the web UI — instead of a schedule or an UNSAT
+`metadata.json` and shown in the VS Code report — instead of a schedule or an UNSAT
 result. Omitting the flag, or passing `0`, means no limit.
 
 The bound is enforced inside the solver (a Z3 timeout), so it interrupts the
@@ -1342,8 +1342,8 @@ checks keep their own budgets (`--realizability-budget`,
 `--compositional-budget`), and per-property checks keep their fixed internal
 cap; `--timeout` governs Phase 1 only.
 
-In the web UI the same control is a **timeout (s)** field beside the verify
-options on a tasknet's report page (blank = no limit).
+In VS Code the same control is the `tasksat.timeout` setting, or
+*Verify with Options… › Validity solve timeout* for a single run.
 
 ### Property Verification Output
 
@@ -1357,7 +1357,7 @@ When you run the TaskSAT verifier, it checks all properties and generates detail
   Error trace saved to: .tasksat/schedules/tasknet/2026-06-10_14-30-15/errors/
 ```
 
-**Generated files** (in `.tasksat/schedules/<tasknet>/<timestamp>/`):
+**Generated files** (in `.tasksat/schedules/<key>/<timestamp>/`):
 - `properties.json` - Comprehensive property verification summary
 - `errors/<property>_timeline.png` - Visual error trace with violation zones highlighted
 - `errors/<property>_schedule.json` - Counterexample schedule
@@ -1389,11 +1389,8 @@ When you run the TaskSAT verifier, it checks all properties and generates detail
 
 **Violation zones:** For `always` formulas, the verifier identifies specific time zones where the property fails. These zones are highlighted in red in the error trace visualization.
 
-**Web UI:** Use the web interface to browse property results and compare error traces:
-```bash
-python src/smt/tasknet_web.py
-# Navigate to http://localhost:5000 to view verification reports
-```
+**VS Code:** the report panel lists the property results and shows each error trace
+side by side with the valid schedule.
 
 ### Realizability Check
 
@@ -1606,7 +1603,7 @@ Every verification run writes its artifacts to a timestamped directory, with `la
 
 ```bash
 python src/smt/tasknet_verifier.py tasknet.tn
-# Generates, under .tasksat/schedules/<tasknet>/<timestamp>/ (and .../latest/):
+# Generates, under .tasksat/schedules/<key>/<timestamp>/ (and .../latest/):
 #   metadata.json      run status and timing
 #   schedule.json      the schedule found
 #   properties.json    per-property results
@@ -1619,6 +1616,19 @@ python src/smt/tasknet_verifier.py tasknet.tn
 All TaskSAT-generated artifacts are organized under `.tasksat/`:
 - `.tasksat/transformed/` - Transformed tasknets with auto-instantiated tasks
 - `.tasksat/schedules/` - Generated schedules, property results and visualizations
+
+The `.tasksat/` folder is created in your **project root**, not in the folder you run
+the command from: the nearest folder above the `.tn` file that contains
+`tasksat.toml`, `.git` or `pyproject.toml` (or the `.tn` file's own folder if there is
+none). To put results elsewhere, pass `--output-dir DIR` or set
+`TASKSAT_OUTPUT_DIR=DIR`; results then go to `DIR/.tasksat/`. An empty `tasksat.toml`
+is a simple way to mark a folder as the root.
+
+Inside `.tasksat/schedules/`, each model's results are in a folder named by the
+model's path relative to the root, `.tn` included — for example
+`.tasksat/schedules/tests/tasknet_files/examples/rover2.tn/latest/`. So two models
+with the same file name in different folders keep separate histories. A model
+outside the root goes under `.tasksat/schedules/_external/<its absolute path>/`.
 
 ### Example: Adding Scheduling Hints
 

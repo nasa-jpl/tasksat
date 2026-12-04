@@ -9,7 +9,7 @@ TaskSAT is a domain-specific language and tool for modeling and verifying task s
 **Key concepts:**
 - **TaskNet (.tn files)**: DSL for specifying tasks, timelines, constraints, and temporal properties
 - **SMT-based verification**: Encodes scheduling problems as quantifier-free SMT formulas solved by Z3
-- **Web UI**: Flask-based interface for browsing verification results
+- **VS Code extension**: the user interface — verify, Problems-panel diagnostics, report with interactive charts
 - **MEXEC semantics**: Based on JPL's MEXEC scheduling system
 
 ## Running TaskSAT
@@ -28,16 +28,30 @@ python src/smt/tasknet_verifier.py tasknet.tn --mode satisfy
 python src/smt/tasknet_verifier.py tasknet.tn --transform-only
 
 # Render ONLY the static structure diagram (parse-only, no transforms/solve) — fast way to
-# eyeball task/taskdef/timeline structure; writes .tasksat/schedules/<name>/latest/structure.png
+# eyeball task/taskdef/timeline structure; writes .tasksat/schedules/<key>/latest/structure.png
 python src/smt/tasknet_verifier.py tasknet.tn --structure-only
 
 # Bound the Phase-1 validity solve (seconds); stops with status "timeout" if exceeded
 python src/smt/tasknet_verifier.py tasknet.tn --timeout 10
 ```
 
-**Note:** Gantt charts automatically saved to `.tasksat/schedules/<tasknet>_gantt.png` and schedule JSON to `.tasksat/schedules/<tasknet>_schedule.json`
+**Where results go.** Everything is written under `<root>/.tasksat/` — `schedules/<key>/<timestamp>/`
+(+ `latest/`) and `transformed/<dir of key>/<stem>_transformed.tn`. The **model key** is the
+`.tn` path relative to `<root>`, posix, `.tn` kept (`tests/tasknet_files/examples/rover2.tn`);
+outside the root it is `_external/<absolute path>`. Keyed by path (since 2026-12-04; before:
+by file stem), two same-named models in different folders never share a history; keeping
+`.tn` means a model folder never contains another model's. All of this lives in
+[tasksat_paths.py](src/smt/tasksat_paths.py) (`model_key`, `model_dir`, `iter_model_dirs`);
+the extension mirrors `model_key` in `vscode-extension/src/artifacts.ts`. `<root>` is NOT the current directory: it is
+`--output-dir DIR` if given, else `$TASKSAT_OUTPUT_DIR`, else the nearest ancestor of the
+`.tn` file containing `tasksat.toml`, `.git` or `pyproject.toml` (for this repo: the repo
+root), else the `.tn` file's folder (`find_output_root()` in `tasknet_verifier.py`;
+tests: `tests/test_output_root.py`). So a run from any terminal folder lands where the
+VS Code extension looks. Before 2026-12-04 it was `./.tasksat/` of the cwd,
+which scattered histories (src/smt/.tasksat, tests/tasknet_files/.tasksat, …). The
+extension and the advisor both pass `--output-dir` explicitly.
 
-**Note:** When auto-instantiation occurs, the transformed tasknet is automatically written to `.tasksat/transformed/<filename>_transformed.tn` for inspection. Use `--transform-only` to generate this file without running verification.
+**Note:** When auto-instantiation occurs, the transformed tasknet is automatically written to `.tasksat/transformed/<dir of key>/<filename>_transformed.tn` for inspection. Use `--transform-only` to generate this file without running verification.
 
 **Visualize schedules:**
 ```bash
@@ -50,20 +64,13 @@ python src/smt/tasknet_verifier.py tasknet.tn
 python src/smt/tasknet_gantt.py schedule.json output.png
 ```
 
-**Web UI:**
-```bash
-# Start the web interface (browse tasknets, view schedules, property results)
-python src/smt/tasknet_web.py
+**VS Code extension (primary UI):** [vscode-extension/](vscode-extension/) — see
+[VS Code Extension](#vs-code-extension) below. F5 from the repo root launches it.
 
-# Open browser to http://localhost:5000
-# - Home page shows all tasknets with verification history
-# - Click tasknet name to view detailed report
-# - View Gantt charts, timelines, property verification results
-# - Compare error traces with valid schedules side-by-side
-# - "Show structure" button on a tasknet detail page renders just the static
-#   structure diagram (parse-only, no solve) via POST /api/structure/<name>
-
-```
+**Web UI (retired 2026-12-04):** the Flask app (`src/smt/tasknet_web.py`, its
+`templates/` and `static/`, `start_web.sh`) was removed in favour of the extension.
+It is in git history (last commit containing it: the one before its removal). Do not
+re-add a second UI; new UI work goes into the extension.
 
 ### Testing
 
@@ -131,6 +138,45 @@ cd website && npm run gen:api                              # -> website/static/a
 - **PLY rules hidden**: an `autodoc-skip-member` hook in `conf.py` drops the 221
   `p_*` / `t_*` functions of `tasknet_parser` (BNF docstrings — already published
   on the Formal Grammar page).
+
+## VS Code Extension
+
+[vscode-extension/](vscode-extension/) (TypeScript, esbuild; webview in vanilla TS +
+Chart.js, no framework). The only UI (the Flask web UI is retired); the LLM advisor is
+deliberately not ported (Claude Code in VS Code does that job; the advisor remains a CLI).
+
+**Design.** The extension contains no verification logic: it spawns
+`tasknet_verifier.py` (cwd = workspace folder) exactly like the CLI and reads the
+artifacts from `.tasksat/schedules/<key>/latest/` (`<key>` = the `.tn` path relative to the root). So **any new verifier output must
+land in an artifact (JSON) to reach the UI** — stdout is only parsed for the two cases
+that write nothing (`--lint-only` findings, well-formedness error list). Nothing is
+bundled: no Python, no Z3 (`tasksat.pythonPath` → repo `.venv` → `python3`).
+
+- Commands: Verify / Verify (satisfy) / Verify with Options… / Lint Only / Show
+  Structure / Show Transformed TaskNet / Cancel — editor title bar, CodeLens, sidebar.
+- Diagnostics: syntax errors at the parser's `line N`; well-formedness and lint
+  findings anchored on the first quoted identifier in the message (heuristic — the AST
+  has no source positions).
+- Report webview: originally a port of the retired web UI's report page and its
+  timeline charts (rate zones are `{start_value, end_value, rate}`).
+- Sidebar: all `.tn` grouped by folder, latest verdict icon, run history; a
+  Documentation view linking the published site (`src/docs.ts` — slugs from the
+  `website/docs/**` front matter; keep in sync when pages are added/renamed).
+- Help: a Getting Started walkthrough (`walkthrough/*.md`, `contributes.walkthroughs`)
+  and a `?` panel in the report header.
+- Terminal parity: the report shows each run's exact command with Copy / Run in
+  terminal. It comes from `metadata.json` `command`, which the verifier records via
+  `recorded_command()` = the real `sys.argv` (all flags, shell-quoted; previously
+  rebuilt from a few args, dropping `--timeout` etc.). Tests: `tests/test_recorded_command.py`.
+
+```bash
+cd vscode-extension && npm install
+npm run build | watch | typecheck
+npm test          # @vscode/test-electron integration test, real verifier runs (needs repo .venv)
+npm run package   # -> tasksat-<ver>.vsix ; code --install-extension tasksat-0.1.0.vsix
+```
+`vscode-dsl/` is the older grammar-only extension; its grammar was copied into
+`vscode-extension/syntaxes/` — edit it there now. Details: [vscode-extension/README.md](vscode-extension/README.md).
 
 ## Architecture
 
@@ -214,10 +260,10 @@ the rule is advisory). The `unsupported-transition` rule reproduces
 `jpl/mexec/debug/debug1/find_missing_impacts.py` exactly — same 6 rows on the 09-25
 network, same 5 on 09-21.
 
-**Artifacts and web UI.** Findings are written to `lint.json` beside the run's other
+**Artifacts and UI.** Findings are written to `lint.json` beside the run's other
 artifacts — including on the UNSAT path, which returns early from `main()` and is where
 lint matters most (a finding is often the reason for the UNSAT). The file is absent when
-there are no findings, so the UI treats missing as clean. The verification report page
+there are no findings, so the UI treats missing as clean. The VS Code report
 renders a **Lint** card above the UNSAT alert, PROVEN and ADVISORY grouped separately.
 
 Tests: [tests/test_lint.py](tests/test_lint.py).
@@ -656,7 +702,7 @@ initial {
 the terminal state satisfies the constraints. It is **not** a constraint (it never
 restricts scheduling); it is verified like a `properties {...}` entry. If some
 schedule ends in a violating state, that schedule is reported as a counterexample.
-It appears in the property results (console, `properties.json`, web UI) under the
+It appears in the property results (console, `properties.json`, VS Code report) under the
 name `final`.
 
 ```tasknet
@@ -743,20 +789,13 @@ surfaces as a `SolverTimeout` exception (only when a deadline was set — otherw
 error_type="timeout")`) rather than misreading it as UNSAT. Scoped to Phase 1; the
 property checks keep their own 10 s cap and the opt-in checks their `--*-budget`.
 
-**Web UI.** A "timeout (s)" field sits with the verify controls on the report page;
-blank = no limit. It rides the same request body as the other verify options
-(`api_verify` / `api_save_and_verify` / `api_verify_file`), parsed by
-`parse_timeout()` and passed to `verifier_cmd(..., timeout=...)`. The verifier
-subprocess also gets a wall-clock backstop of `timeout + 30 s` (`verify_subprocess_timeout()`,
-default 300 s when unbounded) in case anything outside the Phase-1 solve hangs.
+**VS Code.** The `tasksat.timeout` setting, or *Verify with Options… › Validity solve
+timeout* for one run, passes `--timeout`.
 
 **Implementation:**
 - SMT: `TaskNetSMT.__init__(..., timeout_ms=...)` sets the solver/twin timeout;
   `solve()` raises `SolverTimeout` on `unknown` in [tasknet_smt.py](src/smt/tasknet_smt.py)
 - CLI: `--timeout` flag + `SolverTimeout` handling in [tasknet_verifier.py](src/smt/tasknet_verifier.py)
-- Web: `verifier_cmd` / `parse_timeout` / `verify_subprocess_timeout` + the four
-  verify endpoints in [tasknet_web.py](src/smt/tasknet_web.py); "timeout (s)" input in
-  [templates/verification_report.html](src/smt/templates/verification_report.html)
 - Tests: [tests/test_timeout.py](tests/test_timeout.py)
 
 ### Property-Check Timeout (`--property-timeout`)
@@ -820,8 +859,7 @@ python src/smt/tasknet_advisor.py --continue .tasksat/advisor/<stem>/<ts>/sessio
   and `ANTHROPIC_API_KEY` is read from the env, so the module and its tests import
   without the SDK or a key. Tests inject a mock proposer.
 - **Diagnostics**: the verifier runs **out-of-process** (its Z3 solves can't be
-  interrupted in-process) with a per-verify wall-clock cap, reusing the
-  `tasknet_web.run_verifier` subprocess pattern; results are read from the JSON
+  interrupted in-process) with a per-verify wall-clock cap; results are read from the JSON
   artifacts (`metadata.json`/`properties.json`/`unsat_core.json`), not stdout.
 - **Syntactic gate**: every LLM rewrite is `parse_tasknet`-validated (and
   round-tripped through `print_tasknet_to_string`) before any solve; a parse error is
@@ -842,17 +880,11 @@ python src/smt/tasknet_advisor.py --continue .tasksat/advisor/<stem>/<ts>/sessio
 - **Artifacts**: everything for a run lives under `.tasksat/advisor/<stem>/<ts>/`
   (copies, per-attempt verification dirs, `session.json`, `report.json`/`report.md`).
 
-**Web UI**: `tasknet_web.py` surfaces the whole conversation — an "Ask Claude to
-improve" button on the tasknet detail page (`POST /api/advise/<name>`, cancellable via
-`/api/kill`) and a report view at `/advisor/<name>/<timestamp>` rendering baseline
-diagnostics, each proposal + rationale, the diff, and before/after verdicts, with
-step-mode "Run next iteration" / feedback controls. **Local only** — advisor artifacts
-live under gitignored `.tasksat/`; nothing is published to the public docs site.
+**CLI only** (the web UI that showed advisor sessions is retired): read
+`report.md` in the session folder. Advisor artifacts live under gitignored `.tasksat/`.
 
 **Implementation:**
 - Advisor + CLI: [tasknet_advisor.py](src/smt/tasknet_advisor.py)
-- Web endpoints + template: [tasknet_web.py](src/smt/tasknet_web.py),
-  [tasknet_advisor.py](src/smt/templates/advisor_report.html)
 - Tests (mock proposer, no API key): [tests/test_advisor.py](tests/test_advisor.py)
 
 ## Dependencies
@@ -861,7 +893,6 @@ live under gitignored `.tasksat/`; nothing is published to the public docs site.
 - z3-solver - SMT solver
 - ply - Parser generator
 - matplotlib - Visualization
-- flask - Web UI
 - anthropic - LLM advisor (`tasknet_advisor.py`); optional, lazily imported
 - pytest - Testing
 

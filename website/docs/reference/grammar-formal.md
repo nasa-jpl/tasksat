@@ -145,18 +145,24 @@ task_body_item ::=
 
 task_id ::= "id" number ";"
 
-task_priority ::= "priority" number ";"
+task_priority ::= "priority" value ";"
 
-task_start_range ::= "start_range" range ";"
+task_start_range ::=
+      "start_range" range ";"
+    | "start_range" name ";"
 
-task_end_range ::= "end_range" range ";"
+task_end_range ::=
+      "end_range" range ";"
+    | "end_range" name ";"
 
-task_duration_range ::= "duration_range" range ";"
+task_duration_range ::=
+      "duration_range" range ";"
+    | "duration_range" name ";"
 
 task_duration ::= "duration" value ";"
 
 task_start_opt ::=
-      "start" number ";"
+      "start" value ";"
     | ε
 
 task_after ::= "after" after_list ";"

@@ -1,0 +1,439 @@
+{
+  "name": "tasksat",
+  "displayName": "TaskSAT",
+  "description": "Edit, verify and inspect TaskNet (.tn) scheduling models with the TaskSAT SMT verifier.",
+  "version": "0.1.0",
+  "publisher": "nasa-jpl",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nasa-jpl/tasksat"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:tasknet",
+    "workspaceContains:**/*.tn"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "tasknet",
+        "aliases": [
+          "TaskNet",
+          "tasknet"
+        ],
+        "extensions": [
+          ".tn"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "tasknet",
+        "scopeName": "source.tasknet",
+        "path": "./syntaxes/tasknet.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "tasksat.verify",
+        "title": "Verify",
+        "category": "TaskSAT",
+        "icon": "$(play)"
+      },
+      {
+        "command": "tasksat.verifySatisfy",
+        "title": "Verify (satisfy mode)",
+        "category": "TaskSAT"
+      },
+      {
+        "command": "tasksat.verifyWithOptions",
+        "title": "Verify with Options\u2026",
+        "category": "TaskSAT",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "tasksat.lint",
+        "title": "Lint Only",
+        "category": "TaskSAT"
+      },
+      {
+        "command": "tasksat.structure",
+        "title": "Show Structure",
+        "category": "TaskSAT",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "tasksat.transform",
+        "title": "Show Transformed TaskNet",
+        "category": "TaskSAT"
+      },
+      {
+        "command": "tasksat.cancel",
+        "title": "Cancel Running Verification",
+        "category": "TaskSAT",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "tasksat.showReport",
+        "title": "Show Report",
+        "category": "TaskSAT",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "tasksat.refreshModels",
+        "title": "Refresh",
+        "category": "TaskSAT",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "tasksat.openModel",
+        "title": "Open Model",
+        "category": "TaskSAT",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "tasksat.openDocs",
+        "title": "Open Documentation",
+        "category": "TaskSAT",
+        "icon": "$(book)"
+      },
+      {
+        "command": "tasksat.walkthrough",
+        "title": "Getting Started Walkthrough",
+        "category": "TaskSAT",
+        "icon": "$(lightbulb)"
+      },
+      {
+        "command": "tasksat.deleteRun",
+        "title": "Delete Run",
+        "category": "TaskSAT",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "tasksat.deleteModelRuns",
+        "title": "Delete All Runs of This Model",
+        "category": "TaskSAT",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "tasksat.deleteAllReports",
+        "title": "Delete All Reports",
+        "category": "TaskSAT",
+        "icon": "$(clear-all)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "tasksat.verify",
+          "when": "resourceLangId == tasknet && !tasksat.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tasksat.cancel",
+          "when": "resourceLangId == tasknet && tasksat.running",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tasksat.showReport",
+          "when": "resourceLangId == tasknet",
+          "group": "navigation@2"
+        },
+        {
+          "command": "tasksat.verifyWithOptions",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@1"
+        },
+        {
+          "command": "tasksat.verifySatisfy",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@2"
+        },
+        {
+          "command": "tasksat.lint",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@3"
+        },
+        {
+          "command": "tasksat.structure",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@4"
+        },
+        {
+          "command": "tasksat.transform",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@5"
+        },
+        {
+          "command": "tasksat.openDocs",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@9"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "tasksat.verify",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@1"
+        },
+        {
+          "command": "tasksat.verifyWithOptions",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@2"
+        },
+        {
+          "command": "tasksat.showReport",
+          "when": "resourceLangId == tasknet",
+          "group": "tasksat@3"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "tasksat.refreshModels",
+          "when": "view == tasksat.models",
+          "group": "navigation"
+        },
+        {
+          "command": "tasksat.openDocs",
+          "when": "view == tasksat.docs",
+          "group": "navigation"
+        },
+        {
+          "command": "tasksat.deleteAllReports",
+          "when": "view == tasksat.models",
+          "group": "zdelete@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "tasksat.verify",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "inline@1"
+        },
+        {
+          "command": "tasksat.showReport",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "inline@2"
+        },
+        {
+          "command": "tasksat.openModel",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "inline@3"
+        },
+        {
+          "command": "tasksat.verifyWithOptions",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "tasksat@1"
+        },
+        {
+          "command": "tasksat.verifySatisfy",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "tasksat@2"
+        },
+        {
+          "command": "tasksat.lint",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "tasksat@3"
+        },
+        {
+          "command": "tasksat.structure",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "tasksat@4"
+        },
+        {
+          "command": "tasksat.deleteRun",
+          "when": "view == tasksat.models && viewItem == run",
+          "group": "zdelete@1"
+        },
+        {
+          "command": "tasksat.deleteModelRuns",
+          "when": "view == tasksat.models && viewItem == model",
+          "group": "zdelete@1"
+        },
+        {
+          "command": "tasksat.deleteRun",
+          "when": "view == tasksat.models && viewItem == run",
+          "group": "inline@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "tasksat.refreshModels",
+          "when": "false"
+        },
+        {
+          "command": "tasksat.openModel",
+          "when": "false"
+        },
+        {
+          "command": "tasksat.deleteRun",
+          "when": "false"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tasksat",
+          "title": "TaskSAT",
+          "icon": "media/tasksat.svg"
+        }
+      ]
+    },
+    "views": {
+      "tasksat": [
+        {
+          "id": "tasksat.models",
+          "name": "Models"
+        },
+        {
+          "id": "tasksat.docs",
+          "name": "Documentation"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "tasksat.models",
+        "contents": "No .tn files found in this workspace."
+      }
+    ],
+    "configuration": {
+      "title": "TaskSAT",
+      "properties": {
+        "tasksat.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Python interpreter with z3-solver, ply and matplotlib installed. Empty: use <workspace>/.venv if present, else python3."
+        },
+        "tasksat.verifierPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to tasknet_verifier.py. Empty: <workspace>/src/smt/tasknet_verifier.py."
+        },
+        "tasksat.timeout": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Phase-1 validity solve timeout in seconds (--timeout). 0 = no limit."
+        },
+        "tasksat.propertyTimeout": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "Per-property Z3 cap in seconds (--property-timeout). 0 = verifier default (10 s)."
+        },
+        "tasksat.realizability": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run the realizability check (--realizability) on every Verify."
+        },
+        "tasksat.compositional": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run the compositional check (--compositional) on every Verify."
+        },
+        "tasksat.unsatCore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Compute UNSAT cores (disable = --no-unsat-core: single tracked solve, no portfolio race)."
+        },
+        "tasksat.lintOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Run parse + well-formedness + lint (no solve) whenever a .tn file is saved."
+        },
+        "tasksat.showReportAfterVerify": {
+          "type": "boolean",
+          "default": true,
+          "description": "Open the report panel when a verification finishes."
+        }
+      }
+    },
+    "walkthroughs": [
+      {
+        "id": "tasksat.gettingStarted",
+        "title": "Get started with TaskSAT",
+        "description": "Verify TaskNet scheduling models and read the results.",
+        "steps": [
+          {
+            "id": "open",
+            "title": "Open a TaskNet model",
+            "description": "Models are .tn files, listed in the TaskSAT sidebar.\n[Show TaskSAT sidebar](command:workbench.view.extension.tasksat)",
+            "media": {
+              "markdown": "walkthrough/open.md"
+            }
+          },
+          {
+            "id": "verify",
+            "title": "Verify",
+            "description": "Run the verifier on the open model.\n[Verify current file](command:tasksat.verify)",
+            "media": {
+              "markdown": "walkthrough/verify.md"
+            }
+          },
+          {
+            "id": "report",
+            "title": "Read the report",
+            "description": "Checks, schedule, interactive timelines, counterexamples.\n[Show report](command:tasksat.showReport)",
+            "media": {
+              "markdown": "walkthrough/report.md"
+            }
+          },
+          {
+            "id": "problems",
+            "title": "Errors in the editor",
+            "description": "Syntax, well-formedness and lint findings in the Problems panel.\n[Open Problems](command:workbench.actions.view.problems)",
+            "media": {
+              "markdown": "walkthrough/problems.md"
+            }
+          },
+          {
+            "id": "terminal",
+            "title": "Run it from the terminal",
+            "description": "Every run is one command you can copy and re-run.",
+            "media": {
+              "markdown": "walkthrough/terminal.md"
+            }
+          },
+          {
+            "id": "docs",
+            "title": "Learn the language",
+            "description": "Tutorial, manual, grammar and theory.\n[Open documentation](command:tasksat.openDocs)",
+            "media": {
+              "markdown": "walkthrough/docs.md"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p webview",
+    "package": "npm run typecheck && node esbuild.mjs --production && vsce package --no-dependencies",
+    "test": "node esbuild.mjs && node test/runTest.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.0",
+    "chartjs-plugin-zoom": "^2.0.1"
+  }
+}

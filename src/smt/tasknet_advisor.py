@@ -9,8 +9,7 @@ iteration (``--mode step``). The original file is never modified.
 Design notes:
 
 - The verifier is run **out-of-process** (its Z3 solves cannot be interrupted
-  in-process), reusing the subprocess-with-timeout pattern from
-  ``tasknet_web.run_verifier``. Diagnostics are read from the JSON artifacts the
+  in-process), with a wall-clock cap on the subprocess. Diagnostics are read from the JSON artifacts the
   verifier already writes (``metadata.json`` / ``properties.json`` /
   ``unsat_core.json``) rather than by parsing stdout.
 - The LLM backend is the Anthropic API, imported **lazily** inside
@@ -21,8 +20,7 @@ Design notes:
   next turn's context rather than aborting.
 
 The whole session is persisted to ``session.json`` / ``report.json`` under
-``.tasksat/advisor/<stem>/<timestamp>/`` so both the CLI and the Flask web view
-render the same conversation.
+``.tasksat/advisor/<stem>/<timestamp>/`` (``report.md`` is the readable form).
 """
 
 import argparse
@@ -82,7 +80,7 @@ def _api_key_helper_token():
 
     Some deployments (e.g. JPL's GenAI gateway) issue a token that expires after
     ~30 minutes and mint it on demand via a helper script rather than exporting a
-    long-lived key. A separately launched process — such as the web UI — therefore
+    long-lived key. A separately launched process therefore
     has no credential in its environment at all, and the advisor fails before it can
     send anything. Calling the same helper the CLI uses makes it work without asking
     anyone to paste a secret, and picks up a fresh token on every call.
@@ -131,13 +129,14 @@ def run_verifier_capture(tn_path, flags=None, timeout=120, workdir=None,
                          task_id=None, running_tasks=None, running_lock=None):
     """Verify ``tn_path`` in a subprocess and return structured diagnostics.
 
-    Runs ``tasknet_verifier.py`` with ``cwd=workdir`` so artifacts land under
-    ``workdir/.tasksat/schedules/<stem>/latest/``, then reads them back. A
+    Runs ``tasknet_verifier.py`` with ``--output-dir workdir`` so artifacts land under
+    ``workdir/.tasksat/schedules/<key>/latest/`` (``tasksat_paths.model_key``), then
+    reads them back. A
     ``subprocess.TimeoutExpired`` after ``timeout`` seconds is reported as
     ``timed_out=True`` (the verifier has no in-process wall-clock cap).
 
     If ``task_id``/``running_tasks``/``running_lock`` are supplied, the live process
-    is registered there for the duration so a caller (the web UI) can cancel it.
+    is registered there for the duration so a caller can cancel it.
 
     Returns a dict:
         status        'success' | 'violated' | 'unsat' | 'timeout' | 'error' | ...
@@ -159,7 +158,10 @@ def run_verifier_capture(tn_path, flags=None, timeout=120, workdir=None,
 
     cmd = [sys.executable,
            str(tasksat_root() / "src" / "smt" / "tasknet_verifier.py"),
-           str(tn_path), "--mode", "optimize", *flags]
+           str(tn_path), "--mode", "optimize", *flags,
+           # The verifier picks its output root from the .tn's location, not its
+           # cwd; pin it to workdir so each attempt's artifacts stay separate.
+           "--output-dir", str(workdir)]
 
     start = time.time()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -184,7 +186,8 @@ def run_verifier_capture(tn_path, flags=None, timeout=120, workdir=None,
         outcome = "killed"
 
     duration = time.time() - start
-    latest = workdir / ".tasksat" / "schedules" / tn_path.stem / "latest"
+    from tasksat_paths import model_dir
+    latest = model_dir(tn_path, workdir) / "latest"
     diag = _read_diagnostics(latest)
     diag["outcome"] = outcome
     diag["returncode"] = proc.returncode
@@ -603,7 +606,7 @@ def advise_once(session, timeout=120, proposer=None, reg=None):
     propose -> validate -> (if valid) write copy + verify -> score -> record.
     ``proposer`` defaults to :func:`propose_rewrite`; tests inject a mock. ``reg``
     is an optional ``{"task_id", "running_tasks", "running_lock"}`` dict forwarded
-    to the verifier subprocess so the web UI can cancel it.
+    to the verifier subprocess so a caller can cancel it.
     """
     proposer = proposer or propose_rewrite
     reg = reg or {}
@@ -744,7 +747,7 @@ def _persist(session):
 
 
 def write_report(session):
-    """Write report.json (machine) and report.md (human/web) for the session."""
+    """Write report.json (machine) and report.md (human) for the session."""
     workdir = Path(session["workdir"])
     report = {k: session[k] for k in ("source_path", "stem", "goal", "mode",
                                       "verify_flags", "model", "timestamp",

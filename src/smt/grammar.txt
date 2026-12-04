@@ -139,22 +139,25 @@ task_id :
    ID_KW NUMBER SEMI
 
 task_priority :
-   PRIORITY NUMBER SEMI
+   PRIORITY value SEMI
 
 task_start_range :
    START_RANGE range SEMI
+ | START_RANGE NAME SEMI
 
 task_end_range :
    END_RANGE range SEMI
+ | END_RANGE NAME SEMI
 
 task_duration_range :
    DURATION_RANGE range SEMI
+ | DURATION_RANGE NAME SEMI
 
 task_duration :
    DURATION value SEMI
 
 task_start_opt :
-   START_KW NUMBER SEMI
+   START_KW value SEMI
  | empty
 
 task_after :

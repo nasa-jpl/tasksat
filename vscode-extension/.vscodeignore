@@ -1,0 +1,11 @@
+src/**
+webview/**
+!webview/report.css
+node_modules/**
+out/**
+**/*.map
+**/tsconfig.json
+esbuild.mjs
+.gitignore
+test/**
+.vscode-test/**

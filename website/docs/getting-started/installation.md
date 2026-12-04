@@ -176,137 +176,105 @@ Specifically it shows that
 
 The exact schedule may differ between versions of TaskSAT and Z3; any schedule satisfying the constraints is a correct answer.
 
-## Explore the Web UI
+## Use TaskSAT in VS Code
 
-TaskSAT includes a web interface for browsing verification results, viewing schedules, and comparing error traces.
+TaskSAT's user interface is a VS Code extension. It runs the same verifier as the
+command line and shows the results inside the editor:
 
-**Start the web server:**
+- **Verify** from the ▶ button in the editor title bar, the *Verify* link above the
+  `tasknet` line, the right-click menu, or the TaskSAT sidebar. *Verify with Options…*
+  adds satisfy mode, realizability, compositional, timeouts and no UNSAT core.
+- **Errors in the editor**: syntax errors, well-formedness errors and lint findings
+  appear in the Problems panel and as squiggles.
+- **Report panel**: the verification checks, UNSAT core analysis, Gantt chart,
+  interactive timeline charts (a grid, stacked with the schedule, or one timeline
+  against the schedule), counterexamples side by side with the valid schedule,
+  structure diagrams and console output.
+- **Sidebar**: every `.tn` file in the workspace with its latest verdict and run
+  history; right-click to delete runs (they go to the Trash).
+- **Terminal**: the report shows the exact command of each run, with *Copy* and
+  *Run in terminal*. Runs started from the terminal appear in VS Code too.
+
+**Install** (needs [Node.js](https://nodejs.org) 20 or later, to build the extension):
+
 ```bash
-./start_web.sh
+cd vscode-extension
+npm install
+npm run package
+code --install-extension tasksat-0.1.0.vsix
 ```
 
-**Open your browser to:** http://localhost:5001
+Then open the TaskSAT folder in VS Code. The extension finds the verifier in
+`src/smt/` and Python in `.venv/` (or set `tasksat.pythonPath`). The TaskSAT icon in the
+activity bar opens the sidebar, and *Help › Get Started › Get started with TaskSAT*
+walks through the rest.
 
-**Note:** You can specify a custom port: `./start_web.sh 8080`
-
-The web UI provides:
-- Browse all tasknets with verification history
-- View Gantt charts and timeline visualizations
-- Property verification results with error traces
-- Verification timing — total time plus a per-phase breakdown (validity, properties, and, when enabled, realizability and compositional)
-- Side-by-side comparison of valid schedules vs counterexamples
-- Open an existing `.tn` file, or create a new tasknet, and verify it directly in the browser
-- Add a `.tn` file to the list without running it (verify later), and cancel a running verification
-- **UNSAT Core Analysis** with three levels of detail:
-  - Human-readable conflict explanations and suggestions
-  - TaskSAT constraint labels showing which constraints conflict
-  - Raw Z3 SMT formulas in S-expression format for advanced debugging
-- **Console Output** - Full ASCII text output from the verifier
-- **Delete All Reports** - Bulk deletion of verification results (source files are preserved)
-
-**How it works:**
-- Tasknets verified in the shell automatically appear in the web UI
-- You can also open existing `.tn` files (via **Open File**) or create new tasknets directly on the website
-- Edits made in the browser are written back to the original file in place
-- Re-verify any tasknet from the web interface with different settings
-
-**Tip:** Run the verifier on a few tasknets first to see them in the web UI:
+**Tip:** Verify a few models from the terminal first; they show up in the sidebar:
 ```bash
 python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
 python src/smt/tasknet_verifier.py tests/tasknet_files/valid/tasknet67_two_missions.tn
 ```
 
-Then explore and experiment with them in the web interface!
+### A guided tour of the report
 
-### A guided tour
+The report panel opens beside the editor when a verification finishes, and
+refreshes on every run. The screenshots use `rover2` (all checks pass),
+`tasknet34_property_violation` (a property fails) and `tasknet1_overlap` (no
+schedule exists). The panel follows your VS Code colour theme.
 
-The screenshots below walk through a typical session, using `rover2` (a
-standard verification) and `tasknet67_two_missions` (a compositional one).
+#### 1. Verdict and verification checks
 
-#### 1. The home page — browse verified tasknets
+![rover2 report: header, verification checks and schedule](/img/vscode-report-top.png)
 
-![Home page listing verified tasknets](/img/top.png)
+The header shows the verdict, the run (pick an earlier one from **Run**), the mode
+and the time spent per phase. **Verify** and **Options…** re-run the model; **?**
+explains the report; **Open source** jumps to the `.tn` file.
 
-The landing page lists every tasknet the tool knows about, one card each. A card
-shows the tasknet name, a status badge (here **All Properties Verified**, green), a
-link to reveal its source path, and buttons to **View Report** or delete it. From
-the top of the page you can **Create New Tasknet** from scratch, **Open File** to add
-an existing `.tn`, or **Delete All Reports** to clear the list (source files are kept).
-Click **View Report** on `rover2` to open its report.
+The **Verification checks** table lists every check that applies, with its logical
+form (∃ = exists, ∀ = for all, over the initial state and then the schedule):
+**Validity** (∃∃, a schedule exists), **Properties** (∀∀, with each temporal property
+on its own row), and the opt-in **Realizability** (∀∃) and **Compositional proof**,
+shown as *Not run* with the option that enables them. Below it, the **Schedule** card
+has the Gantt chart and the start, end and duration of every task.
 
-#### 2. The report header and source
+#### 2. Timelines against the schedule
 
-![rover2 report header and source code](/img/rover2-top.png)
+![Stacked view: the tasks on top, every timeline below on the same time axis](/img/vscode-stacked.png)
 
-The report opens with a status icon and the tasknet name, the source path, and the
-exact command used to verify it (both click-to-copy). The **Performance** line breaks
-the run down by phase — here `Total 5.142s (validity: 1.539s, properties: 3.562s)`.
+**Timeline evolution** shows how each timeline changes over time, in three views
+(buttons at the top right):
 
-The control row lets you re-run the check with different settings without leaving the
-page: the **Optimize/Satisfy** mode selector, the **Realizability** and
-**Compositional** opt-in checkboxes, **Re-verify**, **Add Notes**, and **Delete**.
-Below that, the **TaskNet Source Code** panel shows the syntax-highlighted spec; click
-**Edit** to modify it in place and **Save & Re-verify**. **View Diagrams** reveals the
-static structure/temporal diagrams, and **Console Output** expands the raw verifier log.
+- **Stacked with tasks** (above) — the task bars on top and every timeline below on
+  one shared time axis, so you can see which task causes which change.
+- **One timeline** — pick a single timeline and see it against the schedule:
 
-#### 3. Verification checks
+  ![One timeline view: battery against the task schedule](/img/vscode-single.png)
 
-![Verification checks table for rover2](/img/rover2-results.png)
+- **Grid** — every timeline in its own small chart, for an overview:
 
-The **Verification Checks** card lists *every* check that applies to the chosen mode,
-with its result — even checks that had nothing to verify. The **Form** column shows
-the logical shape (∃ = exists, ∀ = for all, over the initial state then the schedule):
+  ![Grid view: one chart per timeline](/img/vscode-grid.png)
 
-- **Validity** (∃∃) — a valid schedule exists.
-- **Properties** (∀∀) — the parent row aggregates the temporal properties; each one
-  (`target_reached`, `drive_charge`, `temperature`) is an indented sub-item with its
-  own formula, status, and time.
-- **Realizability** (∀∃) and **Compositional Proof** — greyed **Not run**, because
-  they are opt-in; the hint shows the flag that enables each. "Not run" rows do not
-  count as failures.
+The charts are interactive: hover to read values (in the stacked and single views a
+cursor lines up the same instant in every chart), **Ctrl+scroll** or pinch to zoom,
+drag to pan. The charts zoom and pan together.
 
-Each row carries its own timing, and the footer shows the total verification time.
+#### 3. A violated property
 
-#### 4. The schedule and timeline evolution
+![A violated property with its counterexample next to the valid schedule](/img/vscode-violation.png)
 
-![Timeline evolution charts for rover2](/img/rover2-schedule.png)
+When a property fails, its row in the checks table turns red and gets an **Error
+trace** button. The **Property violations** card shows the counterexample: a schedule
+that satisfies every constraint but breaks the property, with its timeline (red zones
+mark where the property is false) and, side by side, the counterexample schedule and
+the valid one. The counterexample's timelines can be opened in the same three views.
 
-When a schedule is found, the report renders a **Gantt chart** and the **Timeline
-Evolution** view — the task bars on top, then one panel per timeline showing how each
-resource evolves over time (the `arm` atomic claim, the `location` state, the
-continuous `battery`/`temperature` rates). Use the **zoom slider** (top-right, shown
-at 100%) to scale a chart down to fit or up for detail; the panel also scrolls and its
-bottom edge can be dragged to resize. Click any chart to open it full-size.
+#### 4. No schedule (UNSAT)
 
-#### 5. A compositional verification
+![UNSAT report: the conflict explained, with the constraints involved](/img/vscode-unsat.png)
 
-![Compositional verification of tasknet67_two_missions](/img/two-missions.png)
-
-`tasknet67_two_missions` chains repeated **Mission** sessions and declares an
-`invariant { mode = idle; }`. Verified with **Compositional** enabled, the checks card
-adapts to compositional mode:
-
-- **Validity** notes the schedule exists *for the projected single session* — the
-  compositional proof reasons about one representative session rather than the whole
-  N-instance chain.
-- The **Compositional Proof** row (`∀∀·∀∃`) reports **holds**, combining the two
-  required sub-checks — **safety** (every run keeps the invariant `P` true) and
-  **realizability** (some run keeps `P` true) — over session `mission1`. The plain-
-  language note explains the `{P}S{P} ⇒ ∀N. {P}Sᴺ{P}` argument: verify one session,
-  and any-length sequence of it preserves the invariant (assuming no timing-gap drift
-  between sessions).
-
-### Optional: VS Code Syntax Highlighting
-
-For better editing experience with `.tn` files:
-
-```bash
-cd vscode-dsl
-code --install-extension tasknet-0.0.1.vsix --force
-```
-
-
-
-
-
+When no schedule exists, the report explains why: the kind of conflict (here two
+tasks claiming the same atomic resource at overlapping times), the tasks and timeline
+involved, suggestions, and — collapsed — the conflicting constraint labels and the raw
+Z3 formulas. The Problems panel also lists the UNSAT, along with any lint findings that
+may explain it.
 

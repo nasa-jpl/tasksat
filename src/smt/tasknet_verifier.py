@@ -4,7 +4,10 @@
 Drives the whole pipeline — parse, transform, well-formedness check, SMT
 encoding, solve — and writes the results (schedule JSON, Gantt chart, timeline
 plots, property results, unsat core, console log) under
-`.tasksat/schedules/<tasknet>/<timestamp>/`::
+`<root>/.tasksat/schedules/<model key>/<timestamp>/`, where `<root>` is chosen by
+`output_root()` — the project containing the `.tn` file, NOT the current directory,
+so a run from any terminal folder lands where the VS Code extension looks — and the
+model key is the `.tn` path relative to `<root>` (see `tasksat_paths`)::
 
     python src/smt/tasknet_verifier.py tasknet.tn                  # optimize (default)
     python src/smt/tasknet_verifier.py tasknet.tn --mode satisfy   # any valid schedule
@@ -41,7 +44,7 @@ class TeeOutput:
 
     Installed as `sys.stdout` for the duration of a run so the full console
     transcript can be written to `console_output.txt` alongside the other
-    results, and shown in the web UI.
+    results, and shown in the VS Code report.
     """
     def __init__(self):
         """Start capturing, wrapping the current `sys.stdout`."""
@@ -66,6 +69,57 @@ class TeeOutput:
 _console_output = None
 
 
+# ---------------------------------------------------------------------------
+# Where results go
+# ---------------------------------------------------------------------------
+
+#: Set by the CLI from --output-dir (see output_root()); $TASKSAT_OUTPUT_DIR is read
+#: by tasksat_paths.find_output_root itself.
+_OUTPUT_ROOT = None
+
+# The layout lives in tasksat_paths (shared with the advisor).
+from tasksat_paths import PROJECT_MARKERS, find_output_root, model_dir, model_key, transformed_path  # noqa: E402,F401
+
+
+def output_root(tn_path) -> "Path":
+    """`find_output_root` honouring the CLI's --output-dir."""
+    return find_output_root(tn_path, _OUTPUT_ROOT)
+
+
+def run_dirs(tn_path):
+    """Fresh timestamped run dir and the `latest/` mirror for `tn_path` (both created).
+
+    Under `<root>/.tasksat/schedules/<model key>/` — the key is the .tn path relative
+    to the root (tasksat_paths.model_key), so same-named models in different folders
+    keep separate histories.
+    """
+    from datetime import datetime
+    base = model_dir(tn_path, output_root(tn_path))
+    run_dir = base / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    latest_dir = base / 'latest'
+    run_dir.mkdir(parents=True, exist_ok=True)
+    latest_dir.mkdir(parents=True, exist_ok=True)
+    return run_dir, latest_dir
+
+
+def recorded_command(path: str, mode: str = 'optimize', extra=()) -> str:
+    """The command line to store in `metadata.json`, so a user can re-run it in a terminal.
+
+    When run as a script this is the real invocation (`sys.argv`, every flag included),
+    with the verifier shown as typed and the interpreter as `python`. Called as a
+    library (tests, `main()` from Python), `sys.argv` is not ours, so fall back to
+    reconstructing from the arguments. Shell-quoted either way.
+    """
+    import shlex
+    argv = sys.argv
+    if argv and os.path.basename(argv[0]) == 'tasknet_verifier.py':
+        return shlex.join(['python', *argv])
+    parts = ['python', 'src/smt/tasknet_verifier.py', path]
+    if mode != 'optimize':
+        parts += ['--mode', mode]
+    return shlex.join([*parts, *extra])
+
+
 def save_console_output(run_dir, latest_dir):
     """Save captured console output to both timestamped and latest directories."""
     global _console_output
@@ -79,7 +133,7 @@ def save_console_output(run_dir, latest_dir):
 def save_lint(run_dir, latest_dir, findings):
     """Write `lint.json` next to the run's other artifacts, if there is anything.
 
-    Written even though lint has already printed to the console: the web UI reads
+    Written even though lint has already printed to the console: the VS Code report reads
     artifacts, not stdout, and a finding reads best beside the schedule — or the
     UNSAT — it explains. Nothing is written when there are no findings, so the UI
     can treat a missing file as "clean".
@@ -103,25 +157,11 @@ def save_failed_verification(path: str, mode: str, start_time: float, error_mess
     import json
 
     input_path = Path(path)
-    tasknet_name = input_path.stem
-
-    # Create timestamped folder structure
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    run_dir = Path('.tasksat/schedules') / tasknet_name / timestamp
-    run_dir.mkdir(parents=True, exist_ok=True)
-
-    # Also create latest symlink/folder
-    latest_dir = Path('.tasksat/schedules') / tasknet_name / 'latest'
-    latest_dir.mkdir(parents=True, exist_ok=True)
+    run_dir, latest_dir = run_dirs(path)
 
     end_time = time.time()
 
-    # Reconstruct command
-    import sys
-    command_parts = ['python', 'src/smt/tasknet_verifier.py', path]
-    if mode != 'optimize':
-        command_parts.extend(['--mode', mode])
-    command = ' '.join(command_parts)
+    command = recorded_command(path, mode)
 
     # Save metadata with error status
     metadata = {
@@ -150,29 +190,12 @@ def write_transformed_tasknet(tn, output_path: str, input_path: str):
     from pathlib import Path
     from tasknet_printer import print_tasknet_to_file
 
-    # If no output path specified, use .tasksat/transformed/
+    # If no output path specified, use <root>/.tasksat/transformed/ (same root as
+    # the schedules; see output_root()).
     if output_path is None:
-        input_file = Path(input_path)
-
-        # Find the root .tasksat directory (avoid nesting .tasksat/.tasksat/)
-        # Walk up the directory tree to find if we're already inside a .tasksat/
-        current = input_file.parent
-        tasksat_root = None
-
-        for parent in [current] + list(current.parents):
-            if parent.name == '.tasksat':
-                tasksat_root = parent
-                break
-
-        if tasksat_root:
-            # Already inside .tasksat/, use it as root
-            tasksat_dir = tasksat_root / 'transformed'
-        else:
-            # Not inside .tasksat/, create one in the input file's directory
-            tasksat_dir = input_file.parent / '.tasksat' / 'transformed'
-
-        tasksat_dir.mkdir(parents=True, exist_ok=True)
-        output_path = str(tasksat_dir / f"{input_file.stem}_transformed.tn")
+        out = transformed_path(input_path, output_root(input_path))
+        out.parent.mkdir(parents=True, exist_ok=True)
+        output_path = str(out)
 
     # Determine format based on file extension
     path = Path(output_path)
@@ -221,19 +244,14 @@ def render_structure_only(path: str, tn_pre_transform, start_time: float) -> Non
     Parse-only quick look (no transforms / well-formedness / solve). Writes
     `structure.png` (+ any per-panel fallbacks) into a fresh timestamped run dir
     and mirrors it into `latest/`, alongside a minimal `metadata.json` with
-    status ``structure_only`` so the web UI lists and can display the run.
+    status ``structure_only`` so the VS Code extension lists and can display the run.
     """
     from pathlib import Path
     from datetime import datetime
     import json
 
     input_path = Path(path)
-    tasknet_name = input_path.stem
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    run_dir = Path('.tasksat/schedules') / tasknet_name / timestamp
-    latest_dir = Path('.tasksat/schedules') / tasknet_name / 'latest'
-    run_dir.mkdir(parents=True, exist_ok=True)
-    latest_dir.mkdir(parents=True, exist_ok=True)
+    run_dir, latest_dir = run_dirs(path)
 
     created = []
     try:
@@ -255,7 +273,7 @@ def render_structure_only(path: str, tn_pre_transform, start_time: float) -> Non
         "timestamp": datetime.now().isoformat(),
         "status": "structure_only",
         "duration_sec": round(time.time() - start_time, 3),
-        "command": f"python src/smt/tasknet_verifier.py {path} --structure-only",
+        "command": recorded_command(path, extra=['--structure-only']),
         "mode": "structure_only",
     }
     for d in (run_dir, latest_dir):
@@ -281,7 +299,7 @@ def main(path: str, mode: str = 'optimize', transform_only: bool = False,
     Verification itself proceeds in phases: validity (does a schedule exist at
     all), the temporal properties together with the `final` block, and then the
     two opt-in checks. Results, plots and logs go to
-    `.tasksat/schedules/<tasknet>/<timestamp>/`.
+    `.tasksat/schedules/<key>/<timestamp>/`.
 
     Args:
         path: The `.tn` file to verify.
@@ -294,7 +312,7 @@ def main(path: str, mode: str = 'optimize', transform_only: bool = False,
             pre-transform AST and stop, without transforming, checking
             well-formedness, or solving. A fast (parse-only) way to eyeball the
             spec's task/taskdef/timeline structure; writes to the usual
-            `.tasksat/schedules/<tasknet>/latest/structure.png` so the web UI
+            `.tasksat/schedules/<key>/latest/structure.png` so the VS Code extension
             picks it up.
         realizability: Run the realizability check — every initial state the
             spec admits must admit some schedule. See `tasknet_realizability`.
@@ -492,29 +510,15 @@ def main(path: str, mode: str = 'optimize', transform_only: bool = False,
             print(f"Validity checking: {validity_end - validity_start:.2f} seconds")
             print(f"Total time: {validity_end - start_time:.2f} seconds")
 
-            # Save UNSAT result for web UI
+            # Save UNSAT result for the report
             from pathlib import Path
             from datetime import datetime
             import json
 
             input_path = Path(path)
-            tasknet_name = input_path.stem
+            run_dir, latest_dir = run_dirs(path)
 
-            # Create timestamped folder structure
-            timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            run_dir = Path('.tasksat/schedules') / tasknet_name / timestamp
-            run_dir.mkdir(parents=True, exist_ok=True)
-
-            # Also create latest symlink/folder
-            latest_dir = Path('.tasksat/schedules') / tasknet_name / 'latest'
-            latest_dir.mkdir(parents=True, exist_ok=True)
-
-            # Reconstruct command
-            import sys
-            command_parts = ['python', 'src/smt/tasknet_verifier.py', path]
-            if mode != 'optimize':
-                command_parts.extend(['--mode', mode])
-            command = ' '.join(command_parts)
+            command = recorded_command(path, mode)
 
             # Save metadata
             metadata = {
@@ -689,22 +693,12 @@ def main(path: str, mode: str = 'optimize', transform_only: bool = False,
 
     input_path = Path(path)
     tasknet_name = input_path.stem
-    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    run_dir = Path('.tasksat/schedules') / tasknet_name / timestamp
-    run_dir.mkdir(parents=True, exist_ok=True)
-    latest_dir = Path('.tasksat/schedules') / tasknet_name / 'latest'
-    latest_dir.mkdir(parents=True, exist_ok=True)
+    run_dir, latest_dir = run_dirs(path)
 
     # Save metadata (always, regardless of compositional mode)
-    import sys
-    command_parts = ['python', 'src/smt/tasknet_verifier.py', path]
-    if mode != 'optimize':
-        command_parts.extend(['--mode', mode])
-    if realizability:
-        command_parts.append('--realizability')
-    if compositional:
-        command_parts.append('--compositional')
-    command = ' '.join(command_parts)
+    command = recorded_command(
+        path, mode,
+        (['--realizability'] if realizability else []) + (['--compositional'] if compositional else []))
 
     realizability_violated = (realizability_result is not None
                               and realizability_result['status'] == 'violated')
@@ -926,7 +920,7 @@ if __name__ == "__main__":
     parser.add_argument('--transform-only', action='store_true',
                         help='Only write transformed tasknet (if auto-instantiation occurs) and exit without verification')
     parser.add_argument('--structure-only', action='store_true',
-                        help='Only render the static structure diagram (parse-only, no solve) and exit. Fast way to eyeball task/taskdef/timeline structure; writes to .tasksat/schedules/<name>/latest/structure.png.')
+                        help='Only render the static structure diagram (parse-only, no solve) and exit. Fast way to eyeball task/taskdef/timeline structure; writes to .tasksat/schedules/<key>/latest/structure.png.')
     parser.add_argument('--realizability', action='store_true',
                         help='After finding a valid schedule, also check that EVERY initial state admitted by the spec has some valid schedule (forall init exists schedule)')
     parser.add_argument('--realizability-max-iters', type=int, default=50,
@@ -949,7 +943,13 @@ if __name__ == "__main__":
                         help='Run the static lint pass and exit without solving. Runs in milliseconds on networks far too large for the solver to decide.')
     parser.add_argument('--property-timeout', type=float, default=None,
                         help='Per-property Z3 timeout in seconds for the temporal-property / final-block (AA safety) checks. Default 10s. Raise it for heavy nonlinear ∀-schedule queries (e.g. many rate-timeline tasks) that would otherwise report UNKNOWN.')
+    parser.add_argument('--output-dir', default=None, metavar='DIR',
+                        help='Write results to DIR/.tasksat/ (default: $TASKSAT_OUTPUT_DIR, else the '
+                             'project root above the .tn file — nearest folder with tasksat.toml, '
+                             '.git or pyproject.toml — else the .tn file\'s folder). '
+                             'Independent of the current directory.')
     args = parser.parse_args()
+    _OUTPUT_ROOT = args.output_dir
 
     # Capture console output
     _console_output = TeeOutput()

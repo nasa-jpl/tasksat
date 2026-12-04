@@ -3,7 +3,7 @@
 A per-solver Z3 `timeout` bounds the Phase-1 validity solve. When it fires, the
 solve returns `unknown`, which `TaskNetTL.solve()` surfaces as `SolverTimeout`
 rather than silently misreading it as UNSAT. The verifier CLI turns that into a
-`timeout` status; the web layer parses the request field and passes it through.
+`timeout` status in metadata.json.
 """
 
 import sys
@@ -71,33 +71,12 @@ class TestTimeoutCLI:
         src = PROJECT_ROOT / 'tests' / 'tasknet_files' / 'valid' / SLOW_TN
         subprocess.run(
             [sys.executable, str(PROJECT_ROOT / 'src' / 'smt' / 'tasknet_verifier.py'),
-             str(src), '--timeout', '0.2'],
+             str(src), '--timeout', '0.2', '--output-dir', str(tmp_path)],
             cwd=tmp_path, capture_output=True, text=True)
-        meta = tmp_path / '.tasksat' / 'schedules' / 'tasknet69_flat_rover' / 'latest' / 'metadata.json'
+        from tasksat_paths import model_dir
+        meta = model_dir(src, tmp_path) / 'latest' / 'metadata.json'
         assert meta.exists()
         assert json.loads(meta.read_text())['status'] == 'timeout'
-
-
-class TestTimeoutWebPlumbing:
-    """The web layer's request parsing and command building."""
-
-    def test_verifier_cmd_appends_timeout(self):
-        import tasknet_web as w
-        assert w.verifier_cmd('x.tn', 'optimize', timeout=5.0)[-2:] == ['--timeout', '5.0']
-        assert '--timeout' not in w.verifier_cmd('x.tn', 'optimize')
-
-    def test_parse_timeout(self):
-        import tasknet_web as w
-        assert w.parse_timeout({'timeout': '5'}) == 5.0
-        assert w.parse_timeout({'timeout': ''}) is None
-        assert w.parse_timeout({'timeout': '0'}) is None
-        assert w.parse_timeout({'timeout': 'abc'}) is None
-        assert w.parse_timeout({}) is None
-
-    def test_subprocess_backstop(self):
-        import tasknet_web as w
-        assert w.verify_subprocess_timeout(5) == 35     # solve cap + 30 s grace
-        assert w.verify_subprocess_timeout(None) == 300  # default when unbounded
 
 
 class TestPropertyTimeout:

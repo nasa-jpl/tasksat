@@ -10,6 +10,25 @@ Full documentation — overview, key features, getting started, tutorial, langua
 
 The docs source lives in [`website/docs/`](website/docs/) and is built with [Docusaurus](https://docusaurus.io/). To preview locally: `cd website && npm install && npm start`.
 
+## Getting started
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
+```
+
+Results (schedule, property verdicts, charts) are written under `.tasksat/schedules/` in the repository root.
+
+**VS Code.** TaskSAT's user interface is a VS Code extension in [`vscode-extension/`](vscode-extension/): verify from the editor, see errors in the Problems panel, and browse reports with interactive schedule and timeline charts. To install it (needs Node.js 20+):
+
+```bash
+cd vscode-extension && npm install && npm run package
+code --install-extension tasksat-0.1.0.vsix
+```
+
+Then open the repository folder in VS Code. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
+
 
 ## License, Copyright, Permissions, Disclaimer
 

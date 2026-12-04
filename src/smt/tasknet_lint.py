@@ -59,7 +59,7 @@ class LintFinding:
         return f"[{self.rule}] {self.message}"
 
     def to_dict(self) -> dict:
-        """JSON form, for the `lint.json` artifact the web UI reads."""
+        """JSON form, for the `lint.json` artifact the VS Code report reads."""
         return {'severity': self.severity.value, 'rule': self.rule,
                 'message': self.message}
 

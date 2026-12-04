@@ -16,13 +16,13 @@ from tasknet_printer import print_tasknet_to_file, print_tasknet_to_string
 class TestPrinter:
     """Test the AST → .tn printer"""
 
-    def test_thermal_pattern_demo(self):
+    def test_thermal_pattern_demo(self, tmp_path):
         """Print thermal_pattern_demo.tn with auto-instantiation"""
         input_path = "tests/tasknet_files/examples/thermal_pattern_demo.tn"
         # Use .tasksat/ directory
         from pathlib import Path
         input_file = Path(input_path)
-        tasksat_dir = input_file.parent / '.tasksat' / 'transformed'
+        tasksat_dir = tmp_path / 'transformed'  # not beside the fixture
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         output_path = str(tasksat_dir / f"{input_file.stem}_transformed.tn")
@@ -56,12 +56,12 @@ class TestPrinter:
         assert "taskdef preheat" in content
         assert "task downlink_0 : downlink" in content
 
-    def test_tasknet25_auto_instantiate(self):
+    def test_tasknet25_auto_instantiate(self, tmp_path):
         """Print tasknet with basic auto-instantiation"""
         from pathlib import Path
         input_path = "tests/tasknet_files/valid/tasknet25_auto_instantiate_basic.tn"
         input_file = Path(input_path)
-        tasksat_dir = input_file.parent / '.tasksat' / 'transformed'
+        tasksat_dir = tmp_path / 'transformed'  # not beside the fixture
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         output_path = str(tasksat_dir / f"{input_file.stem}_transformed.tn")
@@ -85,12 +85,12 @@ class TestPrinter:
         # Check auto-instantiated task
         assert "preheat_auto_0" in content
 
-    def test_tasknet28_multiple_instances(self):
+    def test_tasknet28_multiple_instances(self, tmp_path):
         """Print tasknet with multiple auto-instances"""
         from pathlib import Path
         input_path = "tests/tasknet_files/valid/tasknet28_auto_instantiate_multiple.tn"
         input_file = Path(input_path)
-        tasksat_dir = input_file.parent / '.tasksat' / 'transformed'
+        tasksat_dir = tmp_path / 'transformed'  # not beside the fixture
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         output_path = str(tasksat_dir / f"{input_file.stem}_transformed.tn")
 
@@ -145,12 +145,12 @@ class TestPrinter:
         print(f"  Tasks: {len(tn1.tasks)} → {len(tn2.tasks)}")
         print(f"  Timelines: {len(tn1.timelines)} → {len(tn2.timelines)}")
 
-    def test_print_all_timeline_types(self):
+    def test_print_all_timeline_types(self, tmp_path):
         """Test printing different timeline types"""
         from pathlib import Path
         input_path = "tests/tasknet_files/valid/tasknet1.tn"
         input_file = Path(input_path)
-        tasksat_dir = input_file.parent / '.tasksat' / 'transformed'
+        tasksat_dir = tmp_path / 'transformed'  # not beside the fixture
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         output_path = str(tasksat_dir / f"{input_file.stem}_transformed.tn")
 
@@ -200,12 +200,12 @@ class TestPrinter:
         # Re-parsing and re-printing must reproduce the same text.
         assert print_tasknet_to_string(parse_tasknet(printed)) == printed
 
-    def test_print_with_properties(self):
+    def test_print_with_properties(self, tmp_path):
         """Test printing tasknet with temporal properties"""
         from pathlib import Path
         input_path = "tests/tasknet_files/valid/tasknet10_verify.tn"
         input_file = Path(input_path)
-        tasksat_dir = input_file.parent / '.tasksat' / 'transformed'
+        tasksat_dir = tmp_path / 'transformed'  # not beside the fixture
         tasksat_dir.mkdir(parents=True, exist_ok=True)
         output_path = str(tasksat_dir / f"{input_file.stem}_transformed.tn")
 

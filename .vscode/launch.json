@@ -1,0 +1,19 @@
+{
+  // F5 builds the TaskSAT extension (vscode-extension/) and opens an Extension
+  // Development Host on this repository with it loaded.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run TaskSAT Extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}/vscode-extension",
+        "${workspaceFolder}"
+      ],
+      "outFiles": ["${workspaceFolder}/vscode-extension/dist/**/*.js"],
+      "sourceMaps": true,
+      "preLaunchTask": "tasksat-ext: build"
+    }
+  ]
+}
