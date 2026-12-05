@@ -188,7 +188,7 @@ command line and shows the results inside the editor:
   adds satisfy mode, realizability, compositional, timeouts and no UNSAT core.
 - **Errors in the editor**: syntax errors, well-formedness errors and lint findings
   appear in the Problems panel and as squiggles.
-- **Report panel**: the verification checks, UNSAT core analysis, Gantt chart,
+- **Report panel**: the verification checks, UNSAT core analysis, an interactive Gantt chart,
   interactive timeline charts (a grid, stacked with the schedule, or one timeline
   against the schedule), counterexamples side by side with the valid schedule,
   structure diagrams and console output.
@@ -238,7 +238,11 @@ form (∃ = exists, ∀ = for all, over the initial state and then the schedule)
 **Validity** (∃∃, a schedule exists), **Properties** (∀∀, with each temporal property
 on its own row), and the opt-in **Realizability** (∀∃) and **Compositional proof**,
 shown as *Not run* with the option that enables them. Below it, the **Schedule** card
-has the Gantt chart and the start, end and duration of every task.
+shows the schedule as an interactive Gantt chart: hover a bar for its start, end and
+duration, **Ctrl+scroll** or pinch to zoom, drag to pan. *Schedule table* (collapsed)
+lists every task's times, and **Open image** opens the same chart as a PNG, for papers
+and slides. A task has the same colour in every chart and diagram: instances of a
+taskdef share one, and so do the subtasks of a session instance.
 
 #### 2. Timelines against the schedule
 

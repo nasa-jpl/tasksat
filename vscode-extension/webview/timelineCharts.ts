@@ -217,10 +217,19 @@ function zoomOptions(group: SyncGroup | undefined, reset: HTMLElement) {
   };
 }
 
-// Distinct, theme-neutral task colours (cycled).
-const TASK_COLORS = [
-  '#4e79a7', '#f28e2b', '#59a14f', '#e15759', '#76b7b2', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac',
+// Task colours come from the verifier (task_colors.json: by taskdef / session, the
+// same colours as the Gantt and structure images). Runs from before that file
+// existed fall back to the same palette (matplotlib Set3) by row.
+const SET3 = [
+  '#8dd3c7', '#ffffb3', '#bebada', '#fb8072', '#80b1d3', '#fdb462',
+  '#b3de69', '#fccde5', '#d9d9d9', '#bc80bd', '#ccebc5', '#ffed6f',
 ];
+let taskColors: Record<string, string> = {};
+
+/** Set the task -> colour map for the current report (call before rendering). */
+export function setTaskColors(c: Record<string, string> | undefined): void {
+  taskColors = c ?? {};
+}
 
 /**
  * Stacked view: interactive Gantt of `schedule` on top, then every timeline, all
@@ -253,6 +262,20 @@ export function renderSingle(
   if (id) container.appendChild(renderTimeline(id, ev.timelines[id], ev.zones, group, true));
 }
 
+/**
+ * The interactive Gantt on its own (the Schedule card): hover for start/end/duration,
+ * Ctrl+scroll or pinch to zoom, drag to pan. Spans [min, max] (the caller fits it to
+ * the tasks, like the Gantt image; Reset zoom returns there).
+ */
+export function renderScheduleChart(schedule: Schedule, min: number, max: number, container: HTMLElement): void {
+  const reset = h('button', { class: 'btn small', title: 'Reset zoom and pan', style: 'display:none' }, '↺ Reset zoom');
+  const group = new SyncGroup(min, max, reset);
+  container.appendChild(h('div', { class: 'stack-tools' },
+    h('span', { class: 'muted small' }, 'Hover a bar for its times. Ctrl+scroll or pinch to zoom, drag to pan.'),
+    h('div', { class: 'spacer' }), reset));
+  container.appendChild(renderGantt(schedule, group, 34));
+}
+
 /** Hint line + shared reset button for the synchronised views. */
 function stackHeader(ev: TimelineEvolution, container: HTMLElement, extra?: HTMLElement): SyncGroup {
   const zones = ev.zones;
@@ -265,10 +288,10 @@ function stackHeader(ev: TimelineEvolution, container: HTMLElement, extra?: HTML
   return group;
 }
 
-function renderGantt(schedule: Schedule, group: SyncGroup): HTMLElement {
+function renderGantt(schedule: Schedule, group: SyncGroup, rowPx = 24): HTMLElement {
   const tasks = Object.keys(schedule).sort((a, b) => (schedule[a][0] - schedule[b][0]) || a.localeCompare(b));
   const canvas = h('canvas');
-  const height = Math.max(90, tasks.length * 24 + 30);
+  const height = Math.max(90, tasks.length * rowPx + 30);
   const wrap = h('div', { class: 'chart-row gantt' },
     h('div', { class: 'chart-head' }, h('span', null, h('strong', null, 'Tasks'), ' ', badge(`${tasks.length}`, 'muted'))),
     h('div', { class: 'chart-box', style: `height:${height}px` }, canvas));
@@ -281,8 +304,9 @@ function renderGantt(schedule: Schedule, group: SyncGroup): HTMLElement {
       labels: tasks,
       datasets: [{
         data: tasks.map(t => [schedule[t][0], schedule[t][1]] as [number, number]),
-        backgroundColor: tasks.map((_, i) => TASK_COLORS[i % TASK_COLORS.length]),
-        borderWidth: 0,
+        backgroundColor: tasks.map((t, i) => taskColors[t] ?? SET3[i % SET3.length]),
+        borderColor: 'rgba(0, 0, 0, 0.55)',
+        borderWidth: 1,
         borderRadius: 2,
         borderSkipped: false,
         barPercentage: 0.75,

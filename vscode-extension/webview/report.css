@@ -206,3 +206,4 @@ summary .seg { margin-left: 0.6rem; }
 .help ul { padding-left: 1.2rem; margin: 0.2rem 0 0.6rem; }
 .help li { margin: 0.15rem 0; }
 a { color: var(--vscode-textLink-foreground); }
+.schedule-table { margin-top: 0.6rem; }

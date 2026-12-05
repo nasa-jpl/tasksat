@@ -8,7 +8,7 @@ The report opens beside the editor and refreshes after every run.
 - **Lint** — findings from static analysis. *Advisory* may be deliberate; lint never
   blocks a run.
 - **UNSAT** — when no schedule exists: the conflict analysis and the UNSAT core.
-- **Schedule** — Gantt chart and task table.
+- **Schedule** — interactive Gantt chart (hover, Ctrl+scroll to zoom) and the task table.
 - **Timeline evolution** — three views:
   - *Grid*: one chart per timeline.
   - *Stacked with tasks*: the schedule on top, all timelines below, one time axis.

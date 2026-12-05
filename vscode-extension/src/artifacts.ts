@@ -3,7 +3,7 @@
 //
 //   .tasksat/schedules/<key>/latest/            copy of the newest run
 //   .tasksat/schedules/<key>/<YYYY-MM-DD_HH-MM-SS>/
-//       metadata.json  properties.json  schedule.json  timeline.json
+//       metadata.json  properties.json  schedule.json  task_colors.json  timeline.json
 //       lint.json (absent = clean)  unsat_core.json  console_output.txt
 //       gantt.png  timeline.png  temporal.png  structure.png
 //       errors/<prop>_{schedule,timeline}.json, <prop>_timeline.png
@@ -131,6 +131,7 @@ export function loadReport(
     lint: readJson<LintFinding[]>(file('lint.json')),
     unsatCore: readJson<UnsatCore>(file('unsat_core.json')),
     schedule: readJson<Schedule>(file('schedule.json')),
+    taskColors: readJson<Record<string, string>>(file('task_colors.json')),
     timeline: readJson<TimelineEvolution>(file('timeline.json')),
     images: {
       gantt: img('gantt.png'),

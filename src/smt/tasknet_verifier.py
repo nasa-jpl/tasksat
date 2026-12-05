@@ -768,6 +768,17 @@ def main(path: str, mode: str = 'optimize', transform_only: bool = False,
     with open(latest_dir / "schedule.json", 'w') as f:
             json.dump(schedule, f, indent=2)
 
+    # Task colours (by family, as in the Gantt image) for the report's interactive
+    # charts, so a task has the same colour in every chart.
+    try:
+            from tasknet_gantt import task_color_map
+            colors = task_color_map(schedule, tn)
+            for d in (run_dir, latest_dir):
+                with open(d / "task_colors.json", 'w') as f:
+                    json.dump(colors, f, indent=2)
+    except ImportError:
+            pass
+
     # Save timeline evolution as JSON
     evolution_json_path = run_dir / "timeline.json"
     with open(evolution_json_path, 'w') as f:

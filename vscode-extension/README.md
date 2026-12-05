@@ -17,7 +17,7 @@ The TaskSAT user interface (the earlier Flask web UI was retired on 2026-12-04; 
   findings anchored on the identifier they name; UNSAT as a summary error.
 - **Report panel** (beside the editor, refreshed on every run): status, lint,
   UNSAT core analysis, verification checks (∃∃ validity, ∀∀ properties, ∀∃
-  realizability, compositional), Gantt chart + schedule table, interactive
+  realizability, compositional), interactive Gantt chart (+ collapsible task table), interactive
   zoomable timeline charts, counterexample traces side by side with the valid
   schedule, structure/temporal diagrams, console output, and a run picker for
   earlier runs. Follows the VS Code color theme.

@@ -34,6 +34,37 @@ def split_session_id(task_id: str) -> Tuple[Optional[str], str]:
     return None, task_id
 
 
+#: matplotlib's "Set3" palette as hex — the task-family colours of every chart.
+SET3 = [
+    "#8dd3c7", "#ffffb3", "#bebada", "#fb8072", "#80b1d3", "#fdb462",
+    "#b3de69", "#fccde5", "#d9d9d9", "#bc80bd", "#ccebc5", "#ffed6f",
+]
+
+
+def task_color_map(schedule, tasknet=None) -> Dict[str, str]:
+    """Task id -> hex colour, by family, exactly as the Gantt chart colours it.
+
+    Session subtasks colour by their session instance (``drive1__*`` share one);
+    other tasks by taskdef (``task.definition or task.id``); anything else by its own
+    name. Families are sorted and indexed into :data:`SET3`. Written to
+    ``task_colors.json`` so the VS Code report's interactive charts use the same
+    colours as the matplotlib images.
+    """
+    family = {}
+    for name in schedule:
+        head, _tail = split_session_id(name)
+        if head is not None:
+            family[name] = f"session:{head}"
+    if tasknet:
+        for task in tasknet.tasks:
+            if task.id not in family:
+                family[task.id] = task.definition if task.definition else task.id
+    for name in schedule:
+        family.setdefault(name, name)
+    fam_color = {f: SET3[i % len(SET3)] for i, f in enumerate(sorted(set(family.values())))}
+    return {name: fam_color[family[name]] for name in schedule}
+
+
 def parse_schedule_json(json_data: Union[str, dict]) -> Dict[str, Tuple[int, int]]:
     """
     Parse schedule from JSON format.
@@ -143,41 +174,15 @@ def create_gantt_from_schedule(
     fig_h = max(fig_h, len(task_names) * 0.28 + 1.0)
     fig, ax = plt.subplots(figsize=(fig_w, fig_h))
 
-    # Color palette
-    colors = plt.cm.Set3.colors
-
-    # Build task -> color-key mapping. Session subtasks color by their SESSION
-    # INSTANCE (so drive1__preheat and drive1__drive share a color, distinct
-    # from drive2__*); other tasks color by taskdef, matching the Timeline
-    # Evolution chart.
-    task_to_family = {}
-    family_to_color = {}
-    for task_name in schedule:
-        head, _tail = split_session_id(task_name)
-        if head is not None:
-            task_to_family[task_name] = f"session:{head}"
-    if tasknet:
-        for task in tasknet.tasks:
-            if task.id in task_to_family:
-                continue
-            task_to_family[task.id] = task.definition if task.definition else task.id
-    # Any task not yet mapped (no tasknet, non-session) falls back to its own name.
-    for task_name in schedule:
-        task_to_family.setdefault(task_name, task_name)
-
-    unique_families = sorted(set(task_to_family.values()))
-    for i, fam in enumerate(unique_families):
-        family_to_color[fam] = colors[i % len(colors)]
+    # Colour by family (session instance or taskdef) — shared with the report's
+    # interactive charts via task_colors.json.
+    task_color = task_color_map(schedule, tasknet)
 
     # Draw bars for each task
     for i, (task_name, (start, end)) in enumerate(tasks):
         duration = end - start
 
-        # Color by family (session instance or taskdef); fall back to row index.
-        if task_name in task_to_family:
-            color = family_to_color[task_to_family[task_name]]
-        else:
-            color = colors[i % len(colors)]
+        color = task_color[task_name]
 
         # Draw task bar
         rect = patches.Rectangle(

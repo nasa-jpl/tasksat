@@ -90,6 +90,8 @@ export interface ReportData {
   lint?: LintFinding[];
   unsatCore?: UnsatCore;
   schedule?: Schedule;
+  /** task id -> hex colour, as in the Gantt image (task_colors.json; absent in old runs). */
+  taskColors?: Record<string, string>;
   timeline?: TimelineEvolution;
   images: { gantt?: string; timeline?: string; temporal?: string; structure?: string };
   errors: ErrorTrace[];

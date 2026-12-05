@@ -7,11 +7,11 @@ import type {
   WebviewToHost,
 } from '../src/shared';
 import { badge, card, fmt, h, icon } from './dom';
-import { TimelineView, destroyCharts, destroyChartsIn, renderAllTimelines, renderSingle, renderStacked } from './timelineCharts';
+import { TimelineView, destroyCharts, destroyChartsIn, renderAllTimelines, renderScheduleChart, renderSingle, renderStacked, setTaskColors } from './timelineCharts';
 
 declare function acquireVsCodeApi(): { postMessage(m: WebviewToHost): void; getState(): unknown; setState(s: unknown): void };
 const vscode = acquireVsCodeApi();
-interface UiState { timelineView?: TimelineView; singleTimeline?: string; showCommand?: boolean }
+interface UiState { timelineView?: TimelineView; singleTimeline?: string; showCommand?: boolean; scheduleTable?: boolean }
 const uiState = (): UiState => (vscode.getState() as UiState | undefined) ?? {};
 const send = (m: WebviewToHost) => vscode.postMessage(m);
 
@@ -47,6 +47,7 @@ function render(d: ReportData): void {
   const scroll = window.scrollY;
   const sameReport = app.dataset.key === `${d.name}/${d.run}/${d.metadata.timestamp}`;
   destroyCharts();
+  setTaskColors(d.taskColors);
   app.dataset.key = `${d.name}/${d.run}/${d.metadata.timestamp}`;
   const s = d.metadata.status;
 
@@ -416,11 +417,41 @@ function zoomableImage(src: string, alt: string, image: string): HTMLElement {
     h('div', { class: 'figure-box' }, img));
 }
 
+/**
+ * The schedule as ONE interactive Gantt at full width (the same chart as in the
+ * stacked timeline view, same task colours as the images), the task table below it
+ * collapsed (state remembered), and the matplotlib image one click away for papers.
+ * Old runs without schedule.json fall back to the image.
+ */
 function scheduleCard(d: ReportData): HTMLElement {
-  return card('Schedule', h('div', { class: 'two-col' },
-    d.images.gantt ? zoomableImage(d.images.gantt, 'Gantt chart', 'gantt') : null,
-    d.schedule ? h('div', { class: 'table-scroll' }, scheduleTable(d.schedule)) : null),
-  { actions: d.schedule ? jsonButton('schedule.json') : null });
+  const n = d.schedule ? Object.keys(d.schedule).length : 0;
+  let chart: HTMLElement | null = null;
+  if (d.schedule && n) {
+    // Fit to the tasks (as the image did): the horizon can be much longer than the plan.
+    const times = Object.values(d.schedule).flat().filter((v): v is number => typeof v === 'number');
+    const lo = Math.min(...times), hi = Math.max(...times);
+    // Round the edges outward to a tidy step so the axis ends on round numbers.
+    const span = Math.max(hi - lo, 1);
+    const step = 10 ** Math.floor(Math.log10(span)) / 2;
+    const min = Math.max(0, Math.floor((lo - span * 0.02) / step) * step);
+    const max = Math.ceil((hi + span * 0.02) / step) * step;
+    chart = h('div', { class: 'stacked' });
+    renderScheduleChart(d.schedule, min, max, chart);
+  } else if (d.images.gantt) {
+    chart = zoomableImage(d.images.gantt, 'Gantt chart', 'gantt');
+  }
+  const table = d.schedule ? h('details', {
+    class: 'schedule-table', open: !!uiState().scheduleTable,
+    ontoggle: (e: Event) => vscode.setState({ ...uiState(), scheduleTable: (e.target as HTMLDetailsElement).open }),
+  },
+  h('summary', null, `Schedule table (${n} task${n === 1 ? '' : 's'})`),
+  h('div', { class: 'table-scroll' }, scheduleTable(d.schedule))) : null;
+  const imageButton = d.images.gantt && d.schedule
+    ? h('button', { class: 'btn small', title: 'Open the Gantt chart image (PNG) in an editor tab', onclick: () => send({ type: 'openImage', image: 'gantt' }) }, 'Open image')
+    : null;
+  return card('Schedule', [chart, table], {
+    actions: [imageButton, d.schedule ? jsonButton('schedule.json') : null],
+  });
 }
 
 /**
