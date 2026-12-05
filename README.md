@@ -31,6 +31,8 @@ code --install-extension tasksat-0.1.0.vsix
 
 Then open the repository folder in VS Code. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
 
+Because TaskSAT runs in VS Code, an AI coding assistant there (such as Claude Code or GitHub Copilot) can create tasknets with you, run the verifier, and explain its results: why a model is UNSAT, or how a counterexample violates a property. See [Working with an AI assistant](https://nasa-jpl.github.io/tasksat/docs/getting-started#working-with-an-ai-assistant).
+
 **Former web UI.** The browser-based interface (`src/smt/tasknet_web.py`) was retired in December 2026 in favour of the VS Code extension. The last version that includes it is tagged [`web-ui-final`](https://github.com/nasa-jpl/tasksat/tree/web-ui-final): check it out with `git checkout web-ui-final`, or [download it as a zip](https://github.com/nasa-jpl/tasksat/archive/refs/tags/web-ui-final.zip).
 
 

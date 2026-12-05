@@ -217,6 +217,37 @@ python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
 python src/smt/tasknet_verifier.py tests/tasknet_files/valid/tasknet67_two_missions.tn
 ```
 
+### Working with an AI assistant
+
+Because TaskSAT runs inside VS Code, you can use an AI coding assistant there, such as
+Claude Code or GitHub Copilot, to write and analyse tasknets with you. The assistant
+sees what you see: the `.tn` source, the verifier's command line, and the results it
+writes as JSON under `.tasksat/schedules/` (`metadata.json`, `properties.json`,
+`schedule.json`, `unsat_core.json`, `lint.json`). So it can run the verifier, read the
+verdict and change the model, in a loop. Things to ask it:
+
+- **Create a model** from a description: *"Write a tasknet for a rover that drives,
+  charges and collects a sample, where charging needs the arm to be idle."*
+- **Explain a result**: *"Why is this UNSAT? Read the UNSAT core and tell me which
+  constraints conflict."* or *"Explain the counterexample for `battery_safe`."*
+- **Fix or extend a model**: *"Make `collect` optional and re-verify."*, *"Add a
+  property that the battery never drops below 20."*
+- **Restructure a model**: *"Turn the repeated drive/charge pairs into a session with
+  an `invariant compositional` block, so it checks for any number of repetitions."*
+
+In the TaskSAT repository, `CLAUDE.md` describes the language, the verifier and its
+output files, and Claude Code reads it automatically. With another assistant, point
+it at the [Language Manual](../reference/manual.md) and the
+[Grammar](../reference/grammar.md).
+
+Two cautions:
+
+- **The verifier is the authority, not the assistant.** Re-verify every model the
+  assistant writes, and check that a change keeps the model's meaning. A model can be
+  made to pass by deleting the constraint that failed.
+- **Your models are sent to the assistant's provider.** Follow your organisation's
+  rules for what may be shared.
+
 ### A guided tour of the report
 
 The report panel opens beside the editor when a verification finishes, and
