@@ -5,6 +5,11 @@
   "version": "0.1.0",
   "publisher": "nasa-jpl",
   "license": "Apache-2.0",
+  "icon": "media/icon.png",
+  "galleryBanner": { "color": "#1e3a5f", "theme": "dark" },
+  "homepage": "https://nasa-jpl.github.io/tasksat/",
+  "bugs": { "url": "https://github.com/nasa-jpl/tasksat/issues" },
+  "keywords": ["scheduling", "SMT", "Z3", "verification", "planning", "TaskNet", "formal methods"],
   "repository": {
     "type": "git",
     "url": "https://github.com/nasa-jpl/tasksat"
@@ -313,12 +318,12 @@
         "tasksat.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "Python interpreter with z3-solver, ply and matplotlib installed. Empty: use <workspace>/.venv if present, else python3."
+          "description": "Python interpreter to run TaskSAT with (one where `pip install tasksat` was done, or with z3-solver, ply and matplotlib for a TaskSAT checkout). Empty: <workspace>/.venv if present, else the `tasksat` command on PATH, else python3."
         },
         "tasksat.verifierPath": {
           "type": "string",
           "default": "",
-          "description": "Path to tasknet_verifier.py. Empty: <workspace>/src/smt/tasknet_verifier.py."
+          "description": "Verifier to run: a tasknet_verifier.py (run with the Python above) or a `tasksat` executable. Empty: the workspace's src/smt/tasknet_verifier.py when the TaskSAT repository is open, else the installed `tasksat`."
         },
         "tasksat.timeout": {
           "type": "number",

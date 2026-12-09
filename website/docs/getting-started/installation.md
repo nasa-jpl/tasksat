@@ -10,29 +10,36 @@ This guide will get you up and running with TaskSAT in a few minutes.
 
 ## Installation
 
-### Prerequisites
+TaskSAT needs Python 3.10 or newer. There are two ways to install it.
 
-- Python 3.10 or higher
-- pip package manager
+### Install the `tasksat` command (to use TaskSAT)
 
-### Quick Setup
+```bash
+python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
+```
 
-1. Clone the repository:
+This installs the verifier and its dependencies (Z3, PLY, matplotlib) and gives a
+`tasksat` command that works in any folder: `tasksat model.tn`. To keep it apart from
+other Python software, install it into a virtual environment first
+(`python3 -m venv ~/tasksat-env && source ~/tasksat-env/bin/activate`).
+
+Optional: [Graphviz](https://graphviz.org/) (`brew install graphviz` on macOS,
+`apt install graphviz` on Debian/Ubuntu) for the structure diagrams. Without it they
+are skipped; everything else works.
+
+### Clone the repository (to develop TaskSAT, or run its examples and tests)
+
 ```bash
 git clone https://github.com/nasa-jpl/tasksat.git
 cd tasksat
-```
-
-2. Create and activate a virtual environment:
-```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
-
-3. Install dependencies:
-```bash
 pip install -r requirements.txt
 ```
+
+In the repository the verifier is run as `python src/smt/tasknet_verifier.py model.tn`
+— the same program as `tasksat model.tn`, with the same options. (`pip install -e .`
+inside the clone also gives the `tasksat` command.)
 
 ## Verify installation:
 
@@ -99,11 +106,13 @@ The `drive` task similarly has a pre-condition. It has two impacts. During its e
 Finally a linear temporal logic property states what we expect any schedule of this tasknet to satisy, namely that the target is reached.
 This is a property we want to verify.
 
-Execute the following command:
+Save it as `rover1.tn` and run:
 
 ```bash
-python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover1.tn
+tasksat rover1.tn
 ```
+
+(In the repository: `python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover1.tn`.)
 
 If you see a schedule output like the one below, you're ready to go!
 
@@ -197,7 +206,11 @@ command line and shows the results inside the editor:
 - **Terminal**: *Show command* / *Copy command* in the report give the exact command
   of each run, which you can also *Run in terminal*. Runs started from the terminal appear in VS Code too.
 
-**Install** (needs [Node.js](https://nodejs.org) 20 or later, to build the extension):
+**Install.** First install the `tasksat` command (see [Installation](#installation)).
+Then install the extension from its `.vsix` file (Extensions view › `⋯` ›
+*Install from VSIX…*). From the first release on, the file is attached to each
+[GitHub release](https://github.com/nasa-jpl/tasksat/releases); until then, build it from the
+repository (needs [Node.js](https://nodejs.org) 20 or later):
 
 ```bash
 cd vscode-extension
@@ -206,12 +219,18 @@ npm run package
 code --install-extension tasksat-0.1.0.vsix
 ```
 
-Then open the TaskSAT folder in VS Code. The extension finds the verifier in
-`src/smt/` and Python in `.venv/` (or set `tasksat.pythonPath`). The TaskSAT icon in the
-activity bar opens the sidebar, and *Help › Get Started › Get started with TaskSAT*
-walks through the rest.
+Then open any folder with `.tn` files in VS Code and click ▶. The extension runs the
+`tasksat` command; if you installed it into a virtual environment, set
+`tasksat.pythonPath` to that environment's Python (a `.venv` in the opened folder is
+found automatically). If the verifier is missing, the first Verify says so and offers
+the install command. With the TaskSAT repository open, the extension instead uses the
+repository's own verifier in `src/smt/` and its `.venv/`.
 
-**Tip:** Verify a few models from the terminal first; they show up in the sidebar:
+The TaskSAT icon in the activity bar opens the sidebar, and *Help › Get Started ›
+Get started with TaskSAT* walks through the rest.
+
+**Tip:** Verify a few models from the terminal first; they show up in the sidebar.
+In the repository, for example:
 ```bash
 python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
 python src/smt/tasknet_verifier.py tests/tasknet_files/valid/tasknet67_two_missions.tn

@@ -9,3 +9,5 @@ esbuild.mjs
 .gitignore
 test/**
 .vscode-test/**
+*.vsix
+media/icon.svg

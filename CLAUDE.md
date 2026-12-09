@@ -150,7 +150,12 @@ deliberately not ported (Claude Code in VS Code does that job; the advisor remai
 artifacts from `.tasksat/schedules/<key>/latest/` (`<key>` = the `.tn` path relative to the root). So **any new verifier output must
 land in an artifact (JSON) to reach the UI** — stdout is only parsed for the two cases
 that write nothing (`--lint-only` findings, well-formedness error list). Nothing is
-bundled: no Python, no Z3 (`tasksat.pythonPath` → repo `.venv` → `python3`).
+bundled: no Python, no Z3. Which verifier runs (`resolveInvocation` in `src/verifier.ts`):
+`tasksat.verifierPath` (a `.py`, or a `tasksat` executable) → a TaskSAT checkout in the
+workspace (`src/smt/tasknet_verifier.py` + `.venv`, developer mode) → the installed package
+(`<tasksat.pythonPath> -m tasksat`, else `<ws>/.venv/bin/tasksat`, else `tasksat` on PATH,
+else `python3 -m tasksat`). If it is not installed (spawn fails / `No module named tasksat`)
+Verify offers the pip install command. So the extension works in any folder of `.tn` files.
 
 - Commands: Verify / Verify (satisfy) / Verify with Options… / Lint Only / Show
   Structure / Show Transformed TaskNet / Cancel — editor title bar, CodeLens, sidebar.
@@ -167,16 +172,51 @@ bundled: no Python, no Z3 (`tasksat.pythonPath` → repo `.venv` → `python3`).
 - Terminal parity: the report shows each run's exact command with Copy / Run in
   terminal. It comes from `metadata.json` `command`, which the verifier records via
   `recorded_command()` = the real `sys.argv` (all flags, shell-quoted; previously
-  rebuilt from a few args, dropping `--timeout` etc.). Tests: `tests/test_recorded_command.py`.
+  rebuilt from a few args, dropping `--timeout` etc.). Installed runs are recorded as
+  `tasksat …` / `python -m tasksat …`; `terminalCommand()` in `src/reportPanel.ts`
+  maps them (and a leading `python`) onto this window's verifier.
+  Tests: `tests/test_recorded_command.py`, `tests/test_packaging.py`.
 
 ```bash
 cd vscode-extension && npm install
 npm run build | watch | typecheck
-npm test          # @vscode/test-electron integration test, real verifier runs (needs repo .venv)
+npm test          # @vscode/test-electron integration test, real verifier runs (needs repo .venv;
+                  # also runs "installed mode" via PYTHONPATH -> a tasksat symlink to src/smt)
 npm run package   # -> tasksat-<ver>.vsix ; code --install-extension tasksat-0.1.0.vsix
 ```
-`vscode-dsl/` is the older grammar-only extension; its grammar was copied into
+`vscode-dsl/` is the older grammar-only extension (`tasknet.tasknet`; users should
+uninstall it, both define the `tasknet` language); its grammar was copied into
 `vscode-extension/syntaxes/` — edit it there now. Details: [vscode-extension/README.md](vscode-extension/README.md).
+
+## Packaging (`pip install`, the `tasksat` command)
+
+Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/nasa-jpl/tasksat"`
+(PyPI not yet published) gives `tasksat FILE.tn` ≡ `python -m tasksat FILE.tn` ≡
+`python src/smt/tasknet_verifier.py FILE.tn`, usable in any folder.
+
+- **`src/smt` is installed as the package `tasksat`** (`[tool.setuptools] package-dir` in
+  `pyproject.toml`). The modules keep their **flat imports** (`from tasknet_parser import …`):
+  `src/smt/__main__.py` (the console-script target) puts the package folder on `sys.path`
+  and calls `tasknet_verifier.cli()`. Chosen over rewriting every import to
+  `from tasksat.…` (all modules + ~25 tests). Cost: the modules are importable top-level
+  names once `tasksat` has run; don't add a module whose name could clash with a
+  common package.
+- **`tasknet_verifier.cli(argv=None)`** holds the argparse block (the `__main__` block
+  just calls it). Add new flags there.
+- **PLY tables**: `yacc.yacc(..., write_tables=W, debug=W)`, `W` = the module folder is
+  writable — in a checkout `parsetab.py`/`parser.out` are rewritten as before; installed
+  (read-only site-packages) nothing is written. `parsetab.py` ships in the wheel; regenerate
+  and commit it after grammar changes (any run in the checkout does).
+- **Dependencies**: runtime = ply, z3-solver (pinned exactly), matplotlib; extras `dev`
+  (pytest) and `advisor` (anthropic). `requires-python >= 3.10` (vermin: code needs 3.9).
+  Graphviz stays optional. The advisor is repo-only (`tasksat_root()` = the checkout).
+- **Release**: `.github/workflows/release.yml` — on a `v*` tag, builds wheel + sdist +
+  `.vsix`, smoke-tests the wheel outside the repo, attaches all to a GitHub Release.
+  NOT done (needs the owner's accounts/tokens, and is public): `twine upload` to PyPI,
+  `vsce publish` (Marketplace publisher `nasa-jpl` must exist), `ovsx publish` (Open VSX).
+  Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
+- Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a
+  `tasksat → src/smt` symlink on PYTHONPATH; read-only parser; wheel contents).
 
 ## Architecture
 
@@ -893,6 +933,7 @@ python src/smt/tasknet_advisor.py --continue .tasksat/advisor/<stem>/<ts>/sessio
 - z3-solver - SMT solver
 - ply - Parser generator
 - matplotlib - Visualization
-- anthropic - LLM advisor (`tasknet_advisor.py`); optional, lazily imported
-- pytest - Testing
+- anthropic - LLM advisor (`tasknet_advisor.py`); optional (`pip install "tasksat[advisor]"`), lazily imported
+- pytest - Testing (`[dev]` extra)
+- Graphviz `dot` (system package) - structure diagrams; optional, skipped if absent
 

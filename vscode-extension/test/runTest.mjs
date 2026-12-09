@@ -15,6 +15,7 @@ const repo = path.resolve(ext, '..');
 const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'tasksat-ext-'));
 const tn = (rel, as) => fs.copyFileSync(path.join(repo, 'tests', 'tasknet_files', rel), path.join(ws, as));
 tn('examples/rover2.tn', 'rover2.tn');
+tn('examples/rover2.tn', 'pkg.tn');
 tn('unsat/tasknet1_overlap.tn', 'unsat1.tn');
 tn('invalid/duplicate_task_ids.tn', 'wf.tn');
 fs.writeFileSync(path.join(ws, 'lintme.tn'),
@@ -28,17 +29,23 @@ fs.writeFileSync(path.join(ws, '.vscode', 'settings.json'), JSON.stringify({
   'tasksat.verifierPath': path.join(repo, 'src', 'smt', 'tasknet_verifier.py'),
 }, null, 2));
 
+// "Installed" TaskSAT without installing: `python -m tasksat` finds the package `tasksat`
+// = a symlink to src/smt (the layout pyproject.toml installs). Used once verifierPath is cleared.
+const site = fs.mkdtempSync(path.join(os.tmpdir(), 'tasksat-site-'));
+fs.symlinkSync(path.join(repo, 'src', 'smt'), path.join(site, 'tasksat'), 'dir');
+
 try {
   await runTests({
     extensionDevelopmentPath: ext,
     extensionTestsPath: path.join(here, 'suite', 'index.js'),
     launchArgs: [ws, '--disable-extensions', '--skip-welcome', '--skip-release-notes'],
-    extensionTestsEnv: { TASKSAT_TEST_WS: ws },
+    extensionTestsEnv: { TASKSAT_TEST_WS: ws, PYTHONPATH: site },
   });
 } catch (e) {
   console.error('Integration tests failed');
   process.exit(1);
 } finally {
+  fs.rmSync(site, { recursive: true, force: true });
   if (!process.env.KEEP_FIXTURE) fs.rmSync(ws, { recursive: true, force: true });
   else console.log('fixture kept at', ws);
 }

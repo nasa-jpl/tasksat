@@ -106,14 +106,20 @@ def recorded_command(path: str, mode: str = 'optimize', extra=()) -> str:
     """The command line to store in `metadata.json`, so a user can re-run it in a terminal.
 
     When run as a script this is the real invocation (`sys.argv`, every flag included),
-    with the verifier shown as typed and the interpreter as `python`. Called as a
+    with the verifier shown as typed and the interpreter as `python`; installed, it is
+    `tasksat ...` or `python -m tasksat ...`, as invoked. Called as a
     library (tests, `main()` from Python), `sys.argv` is not ours, so fall back to
     reconstructing from the arguments. Shell-quoted either way.
     """
     import shlex
     argv = sys.argv
-    if argv and os.path.basename(argv[0]) == 'tasknet_verifier.py':
+    prog = os.path.basename(argv[0]) if argv else ''
+    if prog == 'tasknet_verifier.py':
         return shlex.join(['python', *argv])
+    if prog in ('tasksat', 'tasksat.exe'):          # installed console script
+        return shlex.join(['tasksat', *argv[1:]])
+    if prog == '__main__.py':                       # python -m tasksat
+        return shlex.join(['python', '-m', 'tasksat', *argv[1:]])
     parts = ['python', 'src/smt/tasknet_verifier.py', path]
     if mode != 'optimize':
         parts += ['--mode', mode]
@@ -923,7 +929,12 @@ def main(path: str, mode: str = 'optimize', transform_only: bool = False,
                 except ImportError:
                     print(f"  ⚠️  Error trace visualization skipped (matplotlib not installed)")
 
-if __name__ == "__main__":
+def cli(argv=None):
+    """Command-line entry point (`tasksat`, `python -m tasksat`, or this script).
+
+    `argv` defaults to `sys.argv[1:]`.
+    """
+    global _OUTPUT_ROOT, _console_output
     parser = argparse.ArgumentParser(description='TaskNet Scheduler and Verifier')
     parser.add_argument('tasknet_file', help='Path to .tn file')
     parser.add_argument('--mode', choices=['optimize', 'satisfy'], default='optimize',
@@ -959,7 +970,7 @@ if __name__ == "__main__":
                              'project root above the .tn file — nearest folder with tasksat.toml, '
                              '.git or pyproject.toml — else the .tn file\'s folder). '
                              'Independent of the current directory.')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     _OUTPUT_ROOT = args.output_dir
 
     # Capture console output
@@ -984,3 +995,5 @@ if __name__ == "__main__":
         sys.stdout = old_stdout
 
 
+if __name__ == "__main__":
+    cli()

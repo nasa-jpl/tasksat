@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import List, Optional
 from pprint import pprint
 
+import os
 import ply.lex as lex
 import ply.yacc as yacc
 
@@ -1930,7 +1931,11 @@ def p_error(p):
     raise SyntaxError(f"Syntax error at {p.value!r} (type {p.type}) on line {p.lineno}")
 
 
-parser = yacc.yacc(start="start")
+# In a checkout, PLY (re)writes parsetab.py / parser.out beside this module, as it
+# always has. Installed (site-packages, often read-only) it must not try: the shipped
+# parsetab.py is used, or the tables are rebuilt in memory if it is stale.
+_WRITABLE = os.access(os.path.dirname(os.path.abspath(__file__)), os.W_OK)
+parser = yacc.yacc(start="start", write_tables=_WRITABLE, debug=_WRITABLE)
 
 
 # ============================================================

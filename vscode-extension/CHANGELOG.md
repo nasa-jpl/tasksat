@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1.0 — 2026-12
+
+First release.
+
+- Verify, Verify (satisfy), Verify with Options… (realizability, compositional,
+  timeouts, no UNSAT core), Lint Only, Show Structure, Show Transformed TaskNet, Cancel.
+- Problems-panel diagnostics for syntax, well-formedness and lint findings.
+- Report panel: verification checks, lint, UNSAT core analysis, an interactive
+  schedule chart, zoomable timeline charts (grid / stacked / single), counterexample
+  traces, structure and temporal diagrams, console output, earlier runs.
+- Sidebar with every `.tn` file, its latest verdict and run history; deleting results.
+- Show command / Copy command / Run in terminal for every run.
+- Works with an installed TaskSAT (`pip install`, the `tasksat` command) in any
+  folder, or with a TaskSAT checkout (developer mode).
+- Getting Started walkthrough and links to the documentation site.

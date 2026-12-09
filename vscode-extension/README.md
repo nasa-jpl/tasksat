@@ -1,9 +1,30 @@
 # TaskSAT for VS Code
 
 Edit, verify and inspect TaskNet (`.tn`) scheduling models inside VS Code. The
-extension drives the Python verifier (`src/smt/tasknet_verifier.py`) as a
-subprocess and renders the artifacts it writes under `.tasksat/schedules/`.
-The TaskSAT user interface (the earlier Flask web UI was retired on 2026-12-04; it is in git history).
+extension runs the TaskSAT verifier (a Python program, using the Z3 SMT solver) as a
+subprocess and renders the artifacts it writes under `.tasksat/schedules/`. It is
+TaskSAT's user interface. Documentation: <https://nasa-jpl.github.io/tasksat/>.
+
+## Install
+
+1. **The verifier** (Python 3.10+), once:
+
+   ```bash
+   python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
+   ```
+
+   This gives the `tasksat` command. Optional: [Graphviz](https://graphviz.org/)
+   (`brew install graphviz`, `apt install graphviz`) for the structure diagrams.
+2. **The extension**: install `tasksat-<version>.vsix` (Extensions view › `⋯` ›
+   *Install from VSIX…*, or `code --install-extension tasksat-0.1.0.vsix`).
+3. Open any folder containing `.tn` files and click ▶ in the editor title bar.
+
+If the verifier is missing, the first Verify says so and offers the install command.
+If you installed it into a virtual environment, set `tasksat.pythonPath` to that
+environment's Python (a `.venv` in the workspace folder is found automatically).
+
+The older grammar-only extension *TaskNet* (`tasknet.tasknet`, from `vscode-dsl/`)
+is superseded by this one: uninstall it, as both define the `tasknet` language.
 
 ## Features
 
@@ -37,10 +58,15 @@ The TaskSAT user interface (the earlier Flask web UI was retired on 2026-12-04; 
 
 ## Requirements
 
-A Python with the verifier's dependencies (`z3-solver`, `ply`, `matplotlib`).
-Resolution order: setting `tasksat.pythonPath` → `<workspace>/.venv` → `python3`.
-The verifier is found at `<workspace>/src/smt/tasknet_verifier.py` unless
-`tasksat.verifierPath` is set — so open the TaskSAT repository (or set the path).
+The extension contains no verifier itself. Which one it runs:
+
+1. `tasksat.verifierPath`, if set — a `tasknet_verifier.py` (run with the Python
+   below) or a `tasksat` executable;
+2. the TaskSAT repository, when it is the workspace: `<workspace>/src/smt/tasknet_verifier.py`
+   with `<workspace>/.venv` (developer mode);
+3. otherwise the installed package: `<tasksat.pythonPath> -m tasksat` if that setting is
+   set, else `<workspace>/.venv/bin/tasksat`, else `tasksat` on `PATH`, else
+   `python3 -m tasksat`.
 
 Artifacts go to `<workspace folder>/.tasksat/` (the verifier's cwd), as with the CLI.
 
@@ -48,8 +74,8 @@ Artifacts go to `<workspace folder>/.tasksat/` (the verifier's cwd), as with the
 
 | setting | default | |
 |---|---|---|
-| `tasksat.pythonPath` | `""` | interpreter; empty = `.venv` then `python3` |
-| `tasksat.verifierPath` | `""` | `tasknet_verifier.py`; empty = `<workspace>/src/smt/…` |
+| `tasksat.pythonPath` | `""` | Python that has TaskSAT (or, in the repo, its dependencies); empty = `.venv`, then `tasksat` on PATH, then `python3` |
+| `tasksat.verifierPath` | `""` | `tasknet_verifier.py` or `tasksat` executable; empty = see Requirements |
 | `tasksat.timeout` | `0` | `--timeout` (Phase-1 solve, s); 0 = none |
 | `tasksat.propertyTimeout` | `0` | `--property-timeout` (s); 0 = verifier default 10 s |
 | `tasksat.realizability` | `false` | add `--realizability` to every Verify |
@@ -78,7 +104,7 @@ Layout:
 
 ```
 src/extension.ts     commands, status bar, lint-on-save, wiring
-src/verifier.ts      interpreter/verifier resolution, CLI args, spawn/cancel
+src/verifier.ts      verifier resolution (checkout or installed `tasksat`), CLI args, spawn/cancel
 src/artifacts.ts     readers for .tasksat/schedules/<key>/<run>/ (key = .tn path rel. to workspace)*
 src/diagnostics.ts   run -> Problems panel
 src/modelsTree.ts    sidebar tree
@@ -88,7 +114,7 @@ walkthrough/*.md     Getting Started walkthrough steps
 src/reportPanel.ts   webview host (CSP, message passing)
 src/shared.ts        artifact + message types (host and webview)
 webview/main.ts      report renderer (vanilla TS, no framework)
-webview/timelineCharts.ts  Chart.js timelines (port of src/smt/static/js/timeline_charts.js)
+webview/timelineCharts.ts  Chart.js schedule + timeline charts
 webview/report.css   styles on VS Code theme variables
 test/                integration test (@vscode/test-electron)
 ```

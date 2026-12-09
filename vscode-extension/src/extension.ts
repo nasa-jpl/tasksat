@@ -17,8 +17,8 @@ import { deleteAllReports, deleteModelRuns, deleteRun } from './deleteRuns';
 import { DocsTreeProvider, openDocs } from './docs';
 import { TaskSatDiagnostics, freshMetadata } from './diagnostics';
 import { ModelItem, ModelsTreeProvider, RunItem, modelKey, modelName, statusLabel } from './modelsTree';
-import { ReportPanel } from './reportPanel';
-import { RunKind, RunResult, VerifierRunner, VerifyOptions, cwdFor, defaultOptions } from './verifier';
+import { ReportPanel, terminalCommand } from './reportPanel';
+import { INSTALL_SPEC, RunKind, RunResult, VerifierRunner, VerifyOptions, cwdFor, defaultOptions, notInstalled, resolveInvocation, resolvePython } from './verifier';
 
 let output: vscode.OutputChannel;
 let runner: VerifierRunner;
@@ -170,6 +170,22 @@ async function run(ctx: vscode.ExtensionContext, uri: vscode.Uri, kind: RunKind,
   lenses.refresh();
   updateStatus();
 
+  if (notInstalled(result) && resolveInvocation(uri).kind === 'installed') {
+    const pip = `${resolvePython(uri)} -m pip install "${INSTALL_SPEC}"`;
+    void vscode.window.showErrorMessage(
+      'TaskSAT is not installed for this Python. Install it once with pip (see Copy install ' +
+      'command), or set "tasksat.pythonPath" to a Python that has it.',
+      'Copy install command', 'Open Settings', 'Show Output')
+      .then(async c => {
+        if (c === 'Copy install command') {
+          await vscode.env.clipboard.writeText(pip);
+          void vscode.window.setStatusBarMessage('$(check) Install command copied — paste it in a terminal', 5000);
+        } else if (c === 'Open Settings') {
+          void vscode.commands.executeCommand('workbench.action.openSettings', 'tasksat.pythonPath');
+        } else if (c === 'Show Output') output.show();
+      });
+    return;
+  }
   if (result.outcome === 'failed-to-start') {
     void vscode.window.showErrorMessage('Could not start the TaskSAT verifier. See the TaskSAT output.', 'Show Output')
       .then(c => c && output.show());
@@ -302,4 +318,4 @@ async function pickOptions(): Promise<VerifyOptions | undefined> {
 }
 
 /** For the integration test: tree item classes (commands take them as arguments). */
-export const _test = { RunItem, ModelItem };
+export const _test = { RunItem, ModelItem, terminalCommand, resolveInvocation };

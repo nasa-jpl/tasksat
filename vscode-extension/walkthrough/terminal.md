@@ -3,8 +3,11 @@
 Everything the extension does is one command:
 
 ```bash
-python src/smt/tasknet_verifier.py model.tn [--mode satisfy] [--realizability] ...
+tasksat model.tn [--mode satisfy] [--realizability] ...
 ```
+
+(`python -m tasksat model.tn` is the same; in the TaskSAT repository it is
+`python src/smt/tasknet_verifier.py model.tn`. `tasksat --help` lists every flag.)
 
 The report header has **Show command** (the exact command of the run, with
 **Run in terminal** beside it) and **Copy command**. Copy puts it on the

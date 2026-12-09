@@ -9,7 +9,7 @@ import * as vscode from 'vscode';
 import { loadReport, runDir } from './artifacts';
 import { modelKey, modelName } from './modelsTree';
 import type { HostToWebview, WebviewToHost } from './shared';
-import { cwdFor, resolvePython } from './verifier';
+import { Invocation, cwdFor, resolveInvocation } from './verifier';
 import { openDocs } from './docs';
 
 export class ReportPanel {
@@ -86,7 +86,7 @@ export class ReportPanel {
       this.post({ type: 'running', running: this.running });
       return;
     }
-    data.terminalCommand = terminalCommand(data.metadata.command, resolvePython(this.model));
+    data.terminalCommand = terminalCommand(data.metadata.command, resolveInvocation(this.model));
     this.panel.title = `TaskSAT: ${data.name}${this.run === 'latest' ? '' : ` @ ${this.run}`}`;
     this.post({ type: 'report', data });
     this.post({ type: 'running', running: this.running });
@@ -129,7 +129,7 @@ export class ReportPanel {
       case 'runInTerminal': {
         const cwd = cwdFor(this.model);
         const meta = loadReport(cwd, modelKey(this.model), this.run, f => f)?.metadata;
-        const cmd = terminalCommand(meta?.command, resolvePython(this.model));
+        const cmd = terminalCommand(meta?.command, resolveInvocation(this.model));
         if (!cmd) break;
         if (m.type === 'copyCommand') {
           await vscode.env.clipboard.writeText(`cd ${shellQuote(cwd)} && ${cmd}`);
@@ -177,9 +177,18 @@ export class ReportPanel {
  * The verifier records its command as `python <argv...>` (shell-quoted). Swap in the
  * interpreter the extension actually uses, so the command runs as-is in a terminal.
  */
-export function terminalCommand(recorded: string | undefined, python: string): string | undefined {
+/**
+ * The recorded command (metadata.json), made runnable here: `python` becomes the
+ * resolved interpreter, and an installed-package run (`tasksat ...` or
+ * `python -m tasksat ...`) uses the verifier this window would run.
+ */
+export function terminalCommand(recorded: string | undefined, inv: Invocation): string | undefined {
   if (!recorded) return undefined;
-  return recorded.replace(/^python3?(?=\s)/, shellQuote(python));
+  const installed = /^(?:tasksat|python3? -m tasksat)(?=\s|$)/;
+  if (installed.test(recorded)) {
+    return recorded.replace(installed, [inv.command, ...inv.prefix].map(shellQuote).join(' '));
+  }
+  return recorded.replace(/^python3?(?=\s)/, shellQuote(inv.python));
 }
 
 function shellQuote(s: string): string {

@@ -1,5 +1,6 @@
-// Runs tasknet_verifier.py as a subprocess, in the model's workspace folder, with
-// --output-dir set to that folder (results go to <folder>/.tasksat/).
+// Runs the TaskSAT verifier as a subprocess (a checkout's tasknet_verifier.py, or the
+// installed `tasksat` command — see resolveInvocation), in the model's workspace folder,
+// with --output-dir set to that folder (results go to <folder>/.tasksat/).
 
 import { ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
@@ -79,18 +80,72 @@ export function resolvePython(file: vscode.Uri): string {
   return process.platform === 'win32' ? 'python' : 'python3';
 }
 
-export function resolveVerifier(file: vscode.Uri): string | undefined {
-  const configured = vscode.workspace.getConfiguration('tasksat').get<string>('verifierPath', '').trim();
-  if (configured) return expand(configured, file);
-  for (const root of workspaceRoots(file)) {
-    const p = path.join(root, 'src', 'smt', 'tasknet_verifier.py');
-    if (fs.existsSync(p)) return p;
+/** How the verifier is started: `[command, ...prefixArgs, file.tn, flags...]`. */
+export interface Invocation {
+  command: string;
+  prefix: string[];
+  /** The interpreter in play (for `python ...` commands recorded by earlier runs). */
+  python: string;
+  /** 'script' = a tasknet_verifier.py (checkout); 'installed' = the `tasksat` package. */
+  kind: 'script' | 'installed';
+}
+
+/** Install command shown when TaskSAT is not found (until it is on PyPI). */
+export const INSTALL_SPEC = 'git+https://github.com/nasa-jpl/tasksat';
+
+function onPath(exe: string): string | undefined {
+  const names = process.platform === 'win32' ? [`${exe}.exe`, `${exe}.cmd`] : [exe];
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    for (const n of names) {
+      const p = path.join(dir, n);
+      try { if (dir && fs.statSync(p).isFile()) return p; } catch { /* not here */ }
+    }
   }
   return undefined;
 }
 
-export function buildArgs(verifier: string, tn: string, kind: RunKind, o: VerifyOptions, outputDir?: string): string[] {
-  const args = [verifier, tn, ...(outputDir ? ['--output-dir', outputDir] : [])];
+/**
+ * Which verifier to run, in order:
+ * 1. `tasksat.verifierPath` — a `.py` runs with the Python, anything else as an executable;
+ * 2. a TaskSAT checkout in the workspace (`src/smt/tasknet_verifier.py`) — developer mode;
+ * 3. the installed package: `<tasksat.pythonPath> -m tasksat` if that setting is set,
+ *    else `<workspace>/.venv/bin/tasksat`, else `tasksat` on PATH, else `python3 -m tasksat`.
+ */
+export function resolveInvocation(file: vscode.Uri): Invocation {
+  const python = resolvePython(file);
+  const cfg = vscode.workspace.getConfiguration('tasksat');
+  const configured = cfg.get<string>('verifierPath', '').trim();
+  if (configured) {
+    const v = expand(configured, file);
+    return v.endsWith('.py')
+      ? { command: python, prefix: [v], python, kind: 'script' }
+      : { command: v, prefix: [], python, kind: 'installed' };
+  }
+  for (const root of workspaceRoots(file)) {
+    const p = path.join(root, 'src', 'smt', 'tasknet_verifier.py');
+    if (fs.existsSync(p)) return { command: python, prefix: [p], python, kind: 'script' };
+  }
+  if (cfg.get<string>('pythonPath', '').trim()) {
+    return { command: python, prefix: ['-m', 'tasksat'], python, kind: 'installed' };
+  }
+  for (const root of workspaceRoots(file)) {
+    for (const rel of ['.venv/bin/tasksat', '.venv/Scripts/tasksat.exe']) {
+      const p = path.join(root, rel);
+      if (fs.existsSync(p)) return { command: p, prefix: [], python, kind: 'installed' };
+    }
+  }
+  const exe = onPath('tasksat');
+  if (exe) return { command: exe, prefix: [], python, kind: 'installed' };
+  return { command: python, prefix: ['-m', 'tasksat'], python, kind: 'installed' };
+}
+
+/** True when a finished run shows that the `tasksat` package is not installed. */
+export function notInstalled(r: RunResult): boolean {
+  return r.outcome === 'failed-to-start' || /No module named '?tasksat'?/.test(r.stderr);
+}
+
+export function buildArgs(prefix: string[], tn: string, kind: RunKind, o: VerifyOptions, outputDir?: string): string[] {
+  const args = [...prefix, tn, ...(outputDir ? ['--output-dir', outputDir] : [])];
   switch (kind) {
     case 'structure': return [...args, '--structure-only'];
     case 'transform': return [...args, '--transform-only'];
@@ -135,14 +190,13 @@ export class VerifierRunner {
     if (this.proc) {
       return Promise.reject(new Error('A TaskSAT verification is already running.'));
     }
-    const verifier = resolveVerifier(file);
-    if (!verifier || !fs.existsSync(verifier)) {
+    const inv = resolveInvocation(file);
+    if (inv.kind === 'script' && !fs.existsSync(inv.prefix[0])) {
       return Promise.reject(new Error(
-        'Cannot find tasknet_verifier.py. Open the TaskSAT repository as the workspace, ' +
-        'or set "tasksat.verifierPath".'));
+        `Cannot find the TaskSAT verifier ${inv.prefix[0]}. Check "tasksat.verifierPath".`));
     }
-    const python = resolvePython(file);
-    const args = buildArgs(verifier, file.fsPath, kind, options, cwd);
+    const python = inv.command;
+    const args = buildArgs(inv.prefix, file.fsPath, kind, options, cwd);
 
     this.output.appendLine('');
     this.output.appendLine(`━━━ ${new Date().toLocaleTimeString()}  ${kind}: ${path.basename(file.fsPath)}`);
@@ -181,7 +235,7 @@ export class VerifierRunner {
       proc.on('error', err => {
         stderr += String(err);
         this.output.appendLine(`Failed to start ${python}: ${err.message}`);
-        this.output.appendLine('Set "tasksat.pythonPath" to an interpreter with z3-solver, ply and matplotlib.');
+        this.output.appendLine(`Install TaskSAT (pip install "${INSTALL_SPEC}") or set "tasksat.pythonPath".`);
         finish('failed-to-start', null);
       });
       proc.on('close', code => finish(this.cancelled ? 'cancelled' : 'completed', code));

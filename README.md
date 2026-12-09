@@ -14,22 +14,31 @@ The docs source lives in [`website/docs/`](website/docs/) and is built with [Doc
 
 ## Getting started
 
+Install the verifier (Python 3.10+) and run it on a model, in any folder:
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
+python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
+tasksat model.tn
 ```
 
-Results (schedule, property verdicts, charts) are written under `.tasksat/schedules/` in the repository root.
+Results (schedule, property verdicts, charts) are written under `.tasksat/schedules/` in the model's project folder. `tasksat --help` lists the options.
 
-**VS Code.** TaskSAT's user interface is a VS Code extension in [`vscode-extension/`](vscode-extension/): verify from the editor, see errors in the Problems panel, and browse reports with interactive schedule and timeline charts. To install it (needs Node.js 20+):
+**VS Code.** TaskSAT's user interface is a VS Code extension in [`vscode-extension/`](vscode-extension/): verify from the editor, see errors in the Problems panel, and browse reports with interactive schedule and timeline charts. It runs the installed `tasksat` command, so it works in any folder of `.tn` files. To build and install it (needs Node.js 20+):
 
 ```bash
 cd vscode-extension && npm install && npm run package
 code --install-extension tasksat-0.1.0.vsix
 ```
 
-Then open the repository folder in VS Code. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
+See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
+
+**Developing TaskSAT.** Clone the repository and use its own environment; the extension then runs the checkout's verifier:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
+```
 
 Because TaskSAT runs in VS Code, an AI coding assistant there (such as Claude Code or GitHub Copilot) can create tasknets with you, run the verifier, and explain its results: why a model is UNSAT, or how a counterexample violates a property. See [Working with an AI assistant](https://nasa-jpl.github.io/tasksat/docs/getting-started#working-with-an-ai-assistant).
 

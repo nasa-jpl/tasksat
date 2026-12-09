@@ -9,6 +9,7 @@ const ws = process.env.TASKSAT_TEST_WS;
 const uri = n => vscode.Uri.file(path.join(ws, n));
 const latest = n => path.join(ws, '.tasksat', 'schedules', n.endsWith('.tn') ? n : n + '.tn', 'latest');
 const meta = n => JSON.parse(fs.readFileSync(path.join(latest(n), 'metadata.json'), 'utf8'));
+const extApi = () => require(path.join(vscode.extensions.all.find(e => e.packageJSON.name === 'tasksat').extensionPath, 'dist', 'extension.js'))._test;
 const diags = n => vscode.languages.getDiagnostics(uri(n)).filter(d => d.source === 'tasksat');
 
 async function open(n) {
@@ -90,6 +91,42 @@ const checks = [
     const cmd = meta('unsat1').command;
     assert.match(cmd, /tasknet_verifier\.py .*unsat1\.tn --output-dir .* --mode optimize/);
   }],
+  ['installed package: no verifierPath -> python -m tasksat', async () => {
+    const cfg = vscode.workspace.getConfiguration('tasksat');
+    const saved = cfg.get('verifierPath');
+    await cfg.update('verifierPath', undefined, vscode.ConfigurationTarget.Workspace);
+    try {
+      await vscode.commands.executeCommand('tasksat.verifySatisfy', uri('pkg.tn'));
+      assert.strictEqual(meta('pkg').status, 'success');
+      assert.match(meta('pkg').command, /^python -m tasksat .*pkg\.tn --output-dir .* --mode satisfy$/);
+      const { terminalCommand, resolveInvocation } = extApi();
+      const inv = resolveInvocation(uri('pkg.tn'));
+      assert.deepStrictEqual([inv.kind, inv.prefix], ['installed', ['-m', 'tasksat']]);
+      assert.strictEqual(terminalCommand('tasksat a.tn --mode satisfy', inv), `${inv.command} -m tasksat a.tn --mode satisfy`);
+      assert.strictEqual(terminalCommand('python -m tasksat a.tn', inv), `${inv.command} -m tasksat a.tn`);
+    } finally {
+      await cfg.update('verifierPath', saved, vscode.ConfigurationTarget.Workspace);
+    }
+  }],
+  ['not installed -> error offering the pip install command', async () => {
+    const cfg = vscode.workspace.getConfiguration('tasksat');
+    const saved = { v: cfg.get('verifierPath'), p: cfg.get('pythonPath') };
+    await cfg.update('verifierPath', undefined, vscode.ConfigurationTarget.Workspace);
+    await cfg.update('pythonPath', path.join(ws, 'no-such-python'), vscode.ConfigurationTarget.Workspace);
+    const orig = vscode.window.showErrorMessage;
+    let shown;
+    vscode.window.showErrorMessage = async (msg, ...items) => { shown = [msg, ...items]; return undefined; };
+    try {
+      await vscode.commands.executeCommand('tasksat.verify', uri('pkg.tn'));
+      assert.ok(shown, 'no error shown');
+      assert.match(shown[0], /not installed/);
+      assert.ok(shown.includes('Copy install command'), shown.join(' | '));
+    } finally {
+      vscode.window.showErrorMessage = orig;
+      await cfg.update('verifierPath', saved.v, vscode.ConfigurationTarget.Workspace);
+      await cfg.update('pythonPath', saved.p, vscode.ConfigurationTarget.Workspace);
+    }
+  }],
   ['docs + walkthrough commands are registered', async () => {
     const all = await vscode.commands.getCommands(true);
     for (const c of ['tasksat.openDocs', 'tasksat.walkthrough']) assert.ok(all.includes(c), c);
@@ -134,7 +171,7 @@ const checks = [
   ['delete all reports -> .tasksat/schedules gone, sources kept', async () => {
     await withConfirm(() => vscode.commands.executeCommand('tasksat.deleteAllReports'));
     assert.ok(!fs.existsSync(path.join(ws, '.tasksat', 'schedules')));
-    for (const f of ['rover2.tn', 'unsat1.tn', 'wf.tn', 'lintme.tn', 'syntax.tn']) assert.ok(fs.existsSync(path.join(ws, f)), f);
+    for (const f of ['rover2.tn', 'pkg.tn', 'unsat1.tn', 'wf.tn', 'lintme.tn', 'syntax.tn']) assert.ok(fs.existsSync(path.join(ws, f)), f);
   }],
 ];
 
