@@ -109,6 +109,26 @@ def test_session_dependency_fans_out_to_all_children():
     assert d2_drive_after == {"drive2__preheat", "drive1__preheat", "drive1__drive"}
 
 
+def test_ordinary_task_after_session_fans_out():
+    """An ordinary task's `after <session instance>` expands to every child of it,
+    at top level and for a child whose sibling is a nested session."""
+    spec = """
+    tasknet T {
+        end = 1000;
+        taskdef Leaf { duration_range [10, 10]; }
+        taskdef Inner { task a : Leaf; task b : Leaf { after a; } }
+        taskdef Outer { task i : Inner; task x : Leaf { after i; } }
+        task o : Outer;
+        task s : Inner;
+        task y : Leaf { after s; }
+    }
+    """
+    tn, _ = apply_transforms(parse_tasknet(spec))
+    tasks = _by_id(tn)
+    assert {d.task_id for d in tasks["y"].after_instances} == {"s__a", "s__b"}
+    assert {d.task_id for d in tasks["o__x"].after_instances} == {"o__i__a", "o__i__b"}
+
+
 def test_children_round_trip_through_printer():
     """Printing a pre-flatten AST emits the nested tasks so they re-parse."""
     tn = parse_tasknet(SESSION_SPEC)

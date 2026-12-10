@@ -409,6 +409,17 @@ def p_timeline_kind_state_name(p):
     p[0] = StateTimeline(id=None, states=states, initial=initial)
 
 
+def p_timeline_kind_state_true(p):
+    "timeline_kind : STATE LPAREN state_list RPAREN EQ TRUE"
+    # `true`/`false` are reserved words; as state values they are the names "true"/"false".
+    p[0] = StateTimeline(id=None, states=p[3], initial="true")
+
+
+def p_timeline_kind_state_false(p):
+    "timeline_kind : STATE LPAREN state_list RPAREN EQ FALSE"
+    p[0] = StateTimeline(id=None, states=p[3], initial="false")
+
+
 def p_timeline_kind_state_number(p):
     "timeline_kind : STATE LPAREN state_list RPAREN EQ NUMBER"
     states = p[3]
@@ -429,6 +440,26 @@ def p_state_list_single_number(p):
 def p_state_list_many_name(p):
     "state_list : state_list COMMA NAME"
     p[0] = p[1] + [p[3]]
+
+
+def p_state_list_single_true(p):
+    "state_list : TRUE"
+    p[0] = ["true"]
+
+
+def p_state_list_single_false(p):
+    "state_list : FALSE"
+    p[0] = ["false"]
+
+
+def p_state_list_many_true(p):
+    "state_list : state_list COMMA TRUE"
+    p[0] = p[1] + ["true"]
+
+
+def p_state_list_many_false(p):
+    "state_list : state_list COMMA FALSE"
+    p[0] = p[1] + ["false"]
 
 
 def p_state_list_many_number(p):
@@ -1860,12 +1891,14 @@ def p_value_number(p):
 
 def p_value_true(p):
     "value : TRUE"
-    p[0] = BoolVal(True)
+    # A Boolean flag is the state timeline state(true, false): `true` is its state name,
+    # as in the temporal formula `x = true` (p_tl_atom_state_eq_true).
+    p[0] = StrVal("true")
 
 
 def p_value_false(p):
     "value : FALSE"
-    p[0] = BoolVal(False)
+    p[0] = StrVal("false")
 
 
 def p_value_name(p):

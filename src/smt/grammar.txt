@@ -39,6 +39,8 @@ timeline_decl :
 
 timeline_kind :
    STATE LPAREN state_list RPAREN EQ NAME
+ | STATE LPAREN state_list RPAREN EQ TRUE
+ | STATE LPAREN state_list RPAREN EQ FALSE
  | STATE LPAREN state_list RPAREN EQ NUMBER
  | ATOMIC init_int_opt
  | claim_kw range_opt init_opt
@@ -49,6 +51,10 @@ state_list :
    NAME
  | NUMBER
  | state_list COMMA NAME
+ | TRUE
+ | FALSE
+ | state_list COMMA TRUE
+ | state_list COMMA FALSE
  | state_list COMMA NUMBER
 
 claim_kw :

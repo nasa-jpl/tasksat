@@ -2099,10 +2099,9 @@ class TaskNetSMT:
                 return expr == idx
 
             if isinstance(v, BoolVal):
-                # BoolVal should no longer appear - parser doesn't create them anymore
-                # Reject with constraint failure
-                self.solver.add(False)
-                return False
+                # The parser no longer creates BoolVal (`true`/`false` are the state names
+                # "true"/"false"); fail loudly rather than make the model silently UNSAT.
+                raise ValueError(f"internal: Boolean value on timeline '{tl_id}'")
 
             if isinstance(v, IntVal):
                 # Atomic timeline: IntVal 0 or 1

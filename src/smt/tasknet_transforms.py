@@ -444,6 +444,15 @@ def flatten_sessions(tn: TaskNet) -> tuple[TaskNet, bool]:
                 continue
 
             if not is_session_instance(t):
+                # An ordinary task (or one produced by an earlier round, e.g. a child
+                # whose sibling is a nested session) may depend on a session
+                # instance: fan that dependency out to the session's children.
+                if t.after_instances:
+                    t.after_instances = [q for d in t.after_instances
+                                         for q in expand_session_after(d)]
+                if t.containedin_instances:
+                    t.containedin_instances = [q for d in t.containedin_instances
+                                               for q in expand_session_containedin(d)]
                 new_tasks.append(t)
                 continue
 

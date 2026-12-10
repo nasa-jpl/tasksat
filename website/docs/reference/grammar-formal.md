@@ -49,6 +49,8 @@ timeline_decl ::= name ":" timeline_kind ";"
 
 timeline_kind ::=
       "state" "(" state_list ")" "=" name
+    | "state" "(" state_list ")" "=" "true"
+    | "state" "(" state_list ")" "=" "false"
     | "state" "(" state_list ")" "=" number
     | "atomic" init_int_opt
     | claim_kw range_opt init_opt
@@ -59,6 +61,10 @@ state_list ::=
       name
     | number
     | state_list "," name
+    | "true"
+    | "false"
+    | state_list "," "true"
+    | state_list "," "false"
     | state_list "," number
 
 claim_kw ::=
