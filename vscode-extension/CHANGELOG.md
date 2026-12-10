@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 — 2026-12-10
+
+- Command line: every run also writes `report.html`, the same report with its
+  interactive schedule and timeline charts, as one web page that opens in any browser
+  (`tasksat model.tn --open` opens it; `--no-html` skips it).
+- Documentation commands use the installed `tasksat` command.
+
 ## 0.1.1 — 2026-12-10
 
 - Install from the VS Code Marketplace (search *TaskSAT* in the Extensions view);
