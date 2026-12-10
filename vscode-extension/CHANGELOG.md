@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 — 2026-12-10
+
+- Boolean timelines: `state(true, false)` works as the manual describes, and
+  `x = true` / `x = false` in conditions and impacts mean those states. Before, the
+  declaration was a syntax error, and `x = true;` in a condition made the model
+  unschedulable without explanation.
+- Sessions: a task can depend on a whole session (`after s;`), also on a session
+  nested inside another session. Before, this was reported as a dependency on a
+  non-existent task.
+
 ## 0.1.3 — 2026-12-10
 
 - Sidebar: each model shows its latest verdict and run history again (results were

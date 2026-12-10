@@ -2,7 +2,7 @@
   "name": "tasksat",
   "displayName": "TaskSAT",
   "description": "Edit, verify and inspect TaskNet (.tn) scheduling models with the TaskSAT SMT verifier.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "havelund",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
