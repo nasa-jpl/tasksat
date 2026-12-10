@@ -7,21 +7,16 @@ TaskSAT's user interface. Documentation: <https://nasa-jpl.github.io/tasksat/>.
 
 ## Install
 
-1. **The verifier** (Python 3.10+), once:
+1. Install the extension: download `tasksat-<version>.vsix` from the
+   [GitHub releases](https://github.com/nasa-jpl/tasksat/releases), then in VS Code
+   Extensions view › `⋯` › *Install from VSIX…*.
+2. Open a folder with `.tn` files, open one, and click ▶.
 
-   ```bash
-   python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
-   ```
-
-   This gives the `tasksat` command. Optional: [Graphviz](https://graphviz.org/)
-   (`brew install graphviz`, `apt install graphviz`) for the structure diagrams.
-2. **The extension**: install `tasksat-<version>.vsix` (Extensions view › `⋯` ›
-   *Install from VSIX…*, or `code --install-extension tasksat-0.1.0.vsix`).
-3. Open any folder containing `.tn` files and click ▶ in the editor title bar.
-
-If the verifier is missing, the first Verify says so and offers the install command.
-If you installed it into a virtual environment, set `tasksat.pythonPath` to that
-environment's Python (a `.venv` in the workspace folder is found automatically).
+That is all. The verifier ships inside the extension; the first ▶ sets it up in a
+private environment (one time, about a minute — it downloads the Z3 solver). It needs
+Python 3.9 or newer on the computer (macOS and most Linux systems have one); if there
+is none, the extension says so and links to python.org. Optional:
+[Graphviz](https://graphviz.org/) for the structure diagrams.
 
 The older grammar-only extension *TaskNet* (`tasknet.tasknet`, from `vscode-dsl/`)
 is superseded by this one: uninstall it, as both define the `tasknet` language.
@@ -60,17 +55,20 @@ trust the folder first, since it runs a Python program.
 - **Status bar**: verdict of the active `.tn` file; click for the report.
 - **Output › TaskSAT**: live verifier output and the exact command line.
 
-## Requirements
-
-The extension contains no verifier itself. Which one it runs:
+## Which verifier runs
 
 1. `tasksat.verifierPath`, if set — a `tasknet_verifier.py` (run with the Python
    below) or a `tasksat` executable;
 2. the TaskSAT repository, when it is the workspace: `<workspace>/src/smt/tasknet_verifier.py`
    with `<workspace>/.venv` (developer mode);
-3. otherwise the installed package: `<tasksat.pythonPath> -m tasksat` if that setting is
-   set, else `<workspace>/.venv/bin/tasksat`, else `tasksat` on `PATH`, else
-   `python3 -m tasksat`.
+3. `<tasksat.pythonPath> -m tasksat` if that setting is set, else `<workspace>/.venv/bin/tasksat`
+   (a TaskSAT you installed yourself with pip);
+4. otherwise the verifier shipped in the extension, in its private environment
+   (VS Code's global storage for the extension; set up on first use, replaced when
+   the extension is updated).
+
+The command line `tasksat` is optional and separate:
+`pip install "git+https://github.com/nasa-jpl/tasksat"`.
 
 Artifacts go to `<workspace folder>/.tasksat/` (the verifier's cwd), as with the CLI.
 
@@ -78,7 +76,7 @@ Artifacts go to `<workspace folder>/.tasksat/` (the verifier's cwd), as with the
 
 | setting | default | |
 |---|---|---|
-| `tasksat.pythonPath` | `""` | Python that has TaskSAT (or, in the repo, its dependencies); empty = `.venv`, then `tasksat` on PATH, then `python3` |
+| `tasksat.pythonPath` | `""` | a Python with TaskSAT installed (or, in the repo, its dependencies); empty = the extension's own |
 | `tasksat.verifierPath` | `""` | `tasknet_verifier.py` or `tasksat` executable; empty = see Requirements |
 | `tasksat.timeout` | `0` | `--timeout` (Phase-1 solve, s); 0 = none |
 | `tasksat.propertyTimeout` | `0` | `--property-timeout` (s); 0 = verifier default 10 s |
@@ -97,7 +95,7 @@ npm run build        # esbuild: dist/extension.js (host) + dist/webview.js (repo
 npm run watch        # rebuild on change
 npm run typecheck    # tsc for both host and webview
 npm test             # integration test in a real VS Code (downloads it once into .vscode-test/)
-npm run package      # -> tasksat-<version>.vsix
+npm run package      # -> tasksat-<version>.vsix (bundles the Python wheel into python/)
 code --install-extension tasksat-0.1.0.vsix
 ```
 
@@ -108,7 +106,9 @@ Layout:
 
 ```
 src/extension.ts     commands, status bar, lint-on-save, wiring
-src/verifier.ts      verifier resolution (checkout or installed `tasksat`), CLI args, spawn/cancel
+src/verifier.ts      verifier resolution (checkout / installed / bundled), CLI args, spawn/cancel
+src/bundled.ts       the shipped wheel: private environment set up on first use
+scripts/bundleWheel.mjs  builds the wheel into python/ (npm run package / npm test)
 src/artifacts.ts     readers for .tasksat/schedules/<key>/<run>/ (key = .tn path rel. to workspace)*
 src/diagnostics.ts   run -> Problems panel
 src/modelsTree.ts    sidebar tree

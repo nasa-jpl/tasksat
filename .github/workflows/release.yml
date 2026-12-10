@@ -42,7 +42,7 @@ jobs:
         working-directory: vscode-extension
         run: |
           npm ci
-          npm run package
+          PYTHON=python npm run package   # bundles the wheel into the .vsix
           mv tasksat-*.vsix ../dist/
 
       - name: Create the GitHub Release

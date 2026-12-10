@@ -108,6 +108,25 @@ const checks = [
       await cfg.update('verifierPath', saved, vscode.ConfigurationTarget.Workspace);
     }
   }],
+  ['bundled verifier: no settings -> private environment set up on first Verify', async () => {
+    const cfg = vscode.workspace.getConfiguration('tasksat');
+    const saved = { v: cfg.get('verifierPath'), p: cfg.get('pythonPath') };
+    await cfg.update('verifierPath', undefined, vscode.ConfigurationTarget.Workspace);
+    await cfg.update('pythonPath', undefined, vscode.ConfigurationTarget.Workspace);
+    try {
+      const { resolveInvocation, bundledPython } = extApi();
+      const inv = resolveInvocation(uri('pkg.tn'));
+      if (!bundledPython()) throw new Error('no wheel in python/ — run `npm run bundle:python` first');
+      assert.strictEqual(inv.kind, 'bundled');
+      await vscode.commands.executeCommand('tasksat.verifySatisfy', uri('pkg.tn'));
+      assert.ok(fs.existsSync(bundledPython()), 'private environment not created');
+      assert.strictEqual(meta('pkg').status, 'success');
+      assert.match(meta('pkg').command, /^python -m tasksat /);
+    } finally {
+      await cfg.update('verifierPath', saved.v, vscode.ConfigurationTarget.Workspace);
+      await cfg.update('pythonPath', saved.p, vscode.ConfigurationTarget.Workspace);
+    }
+  }],
   ['not installed -> error offering the pip install command', async () => {
     const cfg = vscode.workspace.getConfiguration('tasksat');
     const saved = { v: cfg.get('verifierPath'), p: cfg.get('pythonPath') };

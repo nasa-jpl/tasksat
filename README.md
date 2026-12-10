@@ -14,23 +14,14 @@ The docs source lives in [`website/docs/`](website/docs/) and is built with [Doc
 
 ## Getting started
 
-Install the verifier (Python 3.10+) and run it on a model, in any folder:
+TaskSAT's user interface is a VS Code extension: verify from the editor, see errors in the Problems panel, and browse reports with interactive schedule and timeline charts.
 
-```bash
-python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
-tasksat model.tn
-```
+1. Download `tasksat-<version>.vsix` from the [releases](https://github.com/nasa-jpl/tasksat/releases) and install it in VS Code (Extensions view › `⋯` › *Install from VSIX…*).
+2. Open a `.tn` file and click ▶.
 
-Results (schedule, property verdicts, charts) are written under `.tasksat/schedules/` in the model's project folder. `tasksat --help` lists the options.
+The verifier ships inside the extension and sets itself up on the first ▶ (one time, about a minute). It needs Python 3.9 or newer on the computer, which macOS and most Linux systems have. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
 
-**VS Code.** TaskSAT's user interface is a VS Code extension in [`vscode-extension/`](vscode-extension/): verify from the editor, see errors in the Problems panel, and browse reports with interactive schedule and timeline charts. It runs the installed `tasksat` command, so it works in any folder of `.tn` files. To build and install it (needs Node.js 20+):
-
-```bash
-cd vscode-extension && npm install && npm run package
-code --install-extension tasksat-0.1.0.vsix
-```
-
-See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
+**Command line (optional).** `pip install "git+https://github.com/nasa-jpl/tasksat"` gives a `tasksat` command: `tasksat model.tn` (`tasksat --help` for the options). Results go under `.tasksat/schedules/` in the model's project folder, where the extension also finds them.
 
 **Developing TaskSAT.** Clone the repository and use its own environment; the extension then runs the checkout's verifier:
 
@@ -38,6 +29,7 @@ See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
+cd vscode-extension && npm install && npm run package   # build the extension (Node.js 20+)
 ```
 
 Because TaskSAT runs in VS Code, an AI coding assistant there (such as Claude Code or GitHub Copilot) can create tasknets with you, run the verifier, and explain its results: why a model is UNSAT, or how a counterexample violates a property. See [Working with an AI assistant](https://nasa-jpl.github.io/tasksat/docs/getting-started#working-with-an-ai-assistant).

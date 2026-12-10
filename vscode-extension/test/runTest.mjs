@@ -34,11 +34,15 @@ fs.writeFileSync(path.join(ws, '.vscode', 'settings.json'), JSON.stringify({
 const site = fs.mkdtempSync(path.join(os.tmpdir(), 'tasksat-site-'));
 fs.symlinkSync(path.join(repo, 'src', 'smt'), path.join(site, 'tasksat'), 'dir');
 
+// Fresh user data each run, so the bundled verifier's private environment (global
+// storage) is set up from scratch — the path a new user takes.
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'tasksat-user-'));
+
 try {
   await runTests({
     extensionDevelopmentPath: ext,
     extensionTestsPath: path.join(here, 'suite', 'index.js'),
-    launchArgs: [ws, '--disable-extensions', '--skip-welcome', '--skip-release-notes'],
+    launchArgs: [ws, '--disable-extensions', '--skip-welcome', '--skip-release-notes', `--user-data-dir=${userData}`],
     extensionTestsEnv: { TASKSAT_TEST_WS: ws, PYTHONPATH: site },
   });
 } catch (e) {
@@ -46,6 +50,7 @@ try {
   process.exit(1);
 } finally {
   fs.rmSync(site, { recursive: true, force: true });
+  fs.rmSync(userData, { recursive: true, force: true });
   if (!process.env.KEEP_FIXTURE) fs.rmSync(ws, { recursive: true, force: true });
   else console.log('fixture kept at', ws);
 }

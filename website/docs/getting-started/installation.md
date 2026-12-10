@@ -10,22 +10,31 @@ This guide will get you up and running with TaskSAT in a few minutes.
 
 ## Installation
 
-TaskSAT needs Python 3.10 or newer. There are two ways to install it.
+### In VS Code (recommended)
 
-### Install the `tasksat` command (to use TaskSAT)
+1. Download `tasksat-<version>.vsix` from the
+   [GitHub releases](https://github.com/nasa-jpl/tasksat/releases).
+2. In VS Code: Extensions view › `⋯` › *Install from VSIX…*, and pick the file.
+3. Open a `.tn` file and click ▶.
+
+There is nothing else to install. The verifier ships inside the extension and sets
+itself up on the first ▶ (one time, about a minute: it downloads the Z3 solver). It
+needs Python 3.9 or newer on the computer, which macOS and most Linux systems already
+have; if there is none, the extension says so and links to python.org. See
+[Use TaskSAT in VS Code](#use-tasksat-in-vs-code) below.
+
+Optional: [Graphviz](https://graphviz.org/) (`brew install graphviz` on macOS,
+`apt install graphviz` on Debian/Ubuntu) for the structure diagrams. Without it they
+are skipped; everything else works.
+
+### On the command line
 
 ```bash
 python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
 ```
 
-This installs the verifier and its dependencies (Z3, PLY, matplotlib) and gives a
-`tasksat` command that works in any folder: `tasksat model.tn`. To keep it apart from
-other Python software, install it into a virtual environment first
-(`python3 -m venv ~/tasksat-env && source ~/tasksat-env/bin/activate`).
-
-Optional: [Graphviz](https://graphviz.org/) (`brew install graphviz` on macOS,
-`apt install graphviz` on Debian/Ubuntu) for the structure diagrams. Without it they
-are skipped; everything else works.
+This gives a `tasksat` command that works in any folder: `tasksat model.tn`. Results
+go where the VS Code extension also finds them.
 
 ### Clone the repository (to develop TaskSAT, or run its examples and tests)
 
@@ -106,7 +115,7 @@ The `drive` task similarly has a pre-condition. It has two impacts. During its e
 Finally a linear temporal logic property states what we expect any schedule of this tasknet to satisy, namely that the target is reached.
 This is a property we want to verify.
 
-Save it as `rover1.tn` and run:
+Save it as `rover1.tn`, open it in VS Code and click ▶. Or, with the command line installed, run:
 
 ```bash
 tasksat rover1.tn
@@ -114,7 +123,7 @@ tasksat rover1.tn
 
 (In the repository: `python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover1.tn`.)
 
-If you see a schedule output like the one below, you're ready to go!
+In VS Code the report opens beside the file. On the command line, if you see a schedule output like the one below, you're ready to go!
 
 ```
 *** NEW SCHEDULE***
@@ -206,25 +215,12 @@ command line and shows the results inside the editor:
 - **Terminal**: *Show command* / *Copy command* in the report give the exact command
   of each run, which you can also *Run in terminal*. Runs started from the terminal appear in VS Code too.
 
-**Install.** First install the `tasksat` command (see [Installation](#installation)).
-Then install the extension from its `.vsix` file (Extensions view › `⋯` ›
-*Install from VSIX…*). From the first release on, the file is attached to each
-[GitHub release](https://github.com/nasa-jpl/tasksat/releases); until then, build it from the
-repository (needs [Node.js](https://nodejs.org) 20 or later):
-
-```bash
-cd vscode-extension
-npm install
-npm run package
-code --install-extension tasksat-0.1.0.vsix
-```
-
-Then open any folder with `.tn` files in VS Code and click ▶. The extension runs the
-`tasksat` command; if you installed it into a virtual environment, set
-`tasksat.pythonPath` to that environment's Python (a `.venv` in the opened folder is
-found automatically). If the verifier is missing, the first Verify says so and offers
-the install command. With the TaskSAT repository open, the extension instead uses the
-repository's own verifier in `src/smt/` and its `.venv/`.
+**Install.** See [In VS Code](#in-vs-code-recommended) above: install the `.vsix`,
+open a `.tn` file, click ▶. VS Code may ask whether you trust the folder: answer *Yes*
+to verify. With the TaskSAT repository open, the extension uses the repository's own
+verifier in `src/smt/` and its `.venv/` instead of its built-in one. To build the
+`.vsix` yourself from the repository (needs [Node.js](https://nodejs.org) 20 or later):
+`cd vscode-extension && npm install && npm run package`.
 
 The TaskSAT icon in the activity bar opens the sidebar, and *Help › Get Started ›
 Get started with TaskSAT* walks through the rest.

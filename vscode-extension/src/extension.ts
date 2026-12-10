@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { readMetadata } from './artifacts';
+import { SetupError, bundledPython, ensureBundled, initBundled } from './bundled';
 import { TaskNetCodeLensProvider } from './codelens';
 import { deleteAllReports, deleteModelRuns, deleteRun } from './deleteRuns';
 import { DocsTreeProvider, openDocs } from './docs';
@@ -29,6 +30,7 @@ let status: vscode.StatusBarItem;
 
 export function activate(ctx: vscode.ExtensionContext): void {
   output = vscode.window.createOutputChannel('TaskSAT');
+  initBundled(ctx);
   runner = new VerifierRunner(output);
   diagnostics = new TaskSatDiagnostics();
   tree = new ModelsTreeProvider();
@@ -153,6 +155,20 @@ async function run(ctx: vscode.ExtensionContext, uri: vscode.Uri, kind: RunKind,
   }
   const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri.toString());
   if (doc?.isDirty) await doc.save();
+
+  if (resolveInvocation(uri).kind === 'bundled') {
+    try {
+      await ensureBundled(output);
+    } catch (e) {
+      const msg = String(e instanceof Error ? e.message : e);
+      const items = e instanceof SetupError && e.noPython ? ['Get Python', 'Show Output'] : ['Show Output'];
+      void vscode.window.showErrorMessage(msg, ...items).then(c => {
+        if (c === 'Get Python') void vscode.env.openExternal(vscode.Uri.parse('https://www.python.org/downloads/'));
+        else if (c === 'Show Output') output.show();
+      });
+      return;
+    }
+  }
 
   const name = modelName(uri);
   status.text = `$(sync~spin) TaskSAT: ${name}`;
@@ -329,4 +345,4 @@ async function pickOptions(): Promise<VerifyOptions | undefined> {
 }
 
 /** For the integration test: tree item classes (commands take them as arguments). */
-export const _test = { RunItem, ModelItem, terminalCommand, resolveInvocation };
+export const _test = { RunItem, ModelItem, terminalCommand, resolveInvocation, ensureBundled, bundledPython };

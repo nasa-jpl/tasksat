@@ -11,3 +11,4 @@ test/**
 .vscode-test/**
 *.vsix
 media/icon.svg
+scripts/**

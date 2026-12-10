@@ -3,7 +3,7 @@
   "displayName": "TaskSAT",
   "description": "Edit, verify and inspect TaskNet (.tn) scheduling models with the TaskSAT SMT verifier.",
   "version": "0.1.0",
-  "publisher": "nasa-jpl",
+  "publisher": "klaus-havelund",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "galleryBanner": { "color": "#1e3a5f", "theme": "dark" },
@@ -325,12 +325,12 @@
         "tasksat.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "Python interpreter to run TaskSAT with (one where `pip install tasksat` was done, or with z3-solver, ply and matplotlib for a TaskSAT checkout). Empty: <workspace>/.venv if present, else the `tasksat` command on PATH, else python3."
+          "description": "Optional. A Python in which you installed TaskSAT yourself (pip install). Empty: the extension uses its own TaskSAT, set up automatically on first use (or, in the TaskSAT repository, the repository's verifier and .venv)."
         },
         "tasksat.verifierPath": {
           "type": "string",
           "default": "",
-          "description": "Verifier to run: a tasknet_verifier.py (run with the Python above) or a `tasksat` executable. Empty: the workspace's src/smt/tasknet_verifier.py when the TaskSAT repository is open, else the installed `tasksat`."
+          "description": "Optional, for developers: a tasknet_verifier.py (run with tasksat.pythonPath) or a tasksat executable to run instead."
         },
         "tasksat.timeout": {
           "type": "number",
@@ -433,8 +433,9 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p webview",
-    "package": "npm run typecheck && node esbuild.mjs --production && vsce package --no-dependencies",
-    "test": "node esbuild.mjs && node test/runTest.mjs"
+    "bundle:python": "node scripts/bundleWheel.mjs",
+    "package": "npm run typecheck && node scripts/bundleWheel.mjs && node esbuild.mjs --production && vsce package --no-dependencies",
+    "test": "node scripts/bundleWheel.mjs && node esbuild.mjs && node test/runTest.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

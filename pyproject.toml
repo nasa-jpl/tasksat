@@ -8,7 +8,7 @@ license-files = ["license/*.txt"]
 authors = [
     { name = "Klaus Havelund", email = "havelund@gmail.com" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 # Z3 is pinned exactly: schedules and solve times depend on the Z3 version.
 dependencies = [
     "ply==3.11",

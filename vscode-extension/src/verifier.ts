@@ -7,6 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { modelKey } from './artifacts';
+import { bundledPython } from './bundled';
 
 export type RunKind = 'verify' | 'lint' | 'structure' | 'transform';
 
@@ -86,8 +87,12 @@ export interface Invocation {
   prefix: string[];
   /** The interpreter in play (for `python ...` commands recorded by earlier runs). */
   python: string;
-  /** 'script' = a tasknet_verifier.py (checkout); 'installed' = the `tasksat` package. */
-  kind: 'script' | 'installed';
+  /**
+   * 'script' = a tasknet_verifier.py (checkout); 'bundled' = the wheel shipped in the
+   * extension, in its private environment (set up on first use); 'installed' = a
+   * `tasksat` the user installed.
+   */
+  kind: 'script' | 'bundled' | 'installed';
 }
 
 /** Install command shown when TaskSAT is not found (until it is on PyPI). */
@@ -108,8 +113,9 @@ function onPath(exe: string): string | undefined {
  * Which verifier to run, in order:
  * 1. `tasksat.verifierPath` — a `.py` runs with the Python, anything else as an executable;
  * 2. a TaskSAT checkout in the workspace (`src/smt/tasknet_verifier.py`) — developer mode;
- * 3. the installed package: `<tasksat.pythonPath> -m tasksat` if that setting is set,
- *    else `<workspace>/.venv/bin/tasksat`, else `tasksat` on PATH, else `python3 -m tasksat`.
+ * 3. `<tasksat.pythonPath> -m tasksat` if that setting is set, else `<workspace>/.venv/bin/tasksat`;
+ * 4. the verifier shipped in the extension (bundled.ts) — what a normal user gets;
+ * 5. (builds without the shipped wheel) `tasksat` on PATH, else `python3 -m tasksat`.
  */
 export function resolveInvocation(file: vscode.Uri): Invocation {
   const python = resolvePython(file);
@@ -134,6 +140,8 @@ export function resolveInvocation(file: vscode.Uri): Invocation {
       if (fs.existsSync(p)) return { command: p, prefix: [], python, kind: 'installed' };
     }
   }
+  const own = bundledPython();
+  if (own) return { command: own, prefix: ['-m', 'tasksat'], python: own, kind: 'bundled' };
   const exe = onPath('tasksat');
   if (exe) return { command: exe, prefix: [], python, kind: 'installed' };
   return { command: python, prefix: ['-m', 'tasksat'], python, kind: 'installed' };

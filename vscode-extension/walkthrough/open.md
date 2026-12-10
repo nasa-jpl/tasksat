@@ -1,22 +1,18 @@
 # Open a TaskNet model
 
-TaskNet models are `.tn` files, in any folder. Every `.tn` file in the workspace is
-listed in the **TaskSAT** sidebar (the Gantt-chart icon in the activity bar), grouped
-by folder.
+TaskNet models are `.tn` files, in any folder. Open one and click **▶** in the editor
+title bar. Every `.tn` file in the workspace is also listed in the **TaskSAT** sidebar
+(the Gantt-chart icon in the activity bar), grouped by folder.
 
-**Install the verifier once.** The extension runs the TaskSAT verifier, a Python
-program. Install it with pip (Python 3.10 or newer):
+**Nothing to install.** The TaskSAT verifier ships inside the extension. The first
+time you verify, the extension sets it up in a private environment of its own — a
+one-time step of about a minute (it downloads the Z3 solver), shown as a notification.
+All it needs is Python 3.9 or newer on the computer, which macOS and most Linux systems
+already have; if there is none, it says so and links to python.org.
 
-```bash
-python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
-```
+VS Code may ask whether you trust the folder's authors: answer **Yes** to verify (TaskSAT
+runs a program). In an untrusted folder, files are still coloured and reports can be read.
 
-The extension then finds the `tasksat` command. If you installed it into a particular
-Python (a virtual environment, say), point `tasksat.pythonPath` at that Python — or
-create the environment as `.venv` in the workspace folder, which is found
-automatically. If TaskSAT is missing, the first Verify says so and offers the install
-command.
-
-**Inside the TaskSAT repository** nothing needs installing beyond its `.venv`: the
-extension runs the checkout's `src/smt/tasknet_verifier.py`. A good first model there
-is `tests/tasknet_files/examples/rover2.tn` — the rover from the tutorial.
+**Inside the TaskSAT repository** the extension uses the repository's own verifier
+(`src/smt/`) and its `.venv`. A good first model there is
+`tests/tasknet_files/examples/rover2.tn` — the rover from the tutorial.

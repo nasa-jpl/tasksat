@@ -152,10 +152,16 @@ land in an artifact (JSON) to reach the UI** — stdout is only parsed for the t
 that write nothing (`--lint-only` findings, well-formedness error list). Nothing is
 bundled: no Python, no Z3. Which verifier runs (`resolveInvocation` in `src/verifier.ts`):
 `tasksat.verifierPath` (a `.py`, or a `tasksat` executable) → a TaskSAT checkout in the
-workspace (`src/smt/tasknet_verifier.py` + `.venv`, developer mode) → the installed package
-(`<tasksat.pythonPath> -m tasksat`, else `<ws>/.venv/bin/tasksat`, else `tasksat` on PATH,
-else `python3 -m tasksat`). If it is not installed (spawn fails / `No module named tasksat`)
-Verify offers the pip install command. So the extension works in any folder of `.tn` files.
+workspace (`src/smt/tasknet_verifier.py` + `.venv`, developer mode) → a user-installed
+package (`<tasksat.pythonPath> -m tasksat`, else `<ws>/.venv/bin/tasksat`) → **the
+bundled verifier** (normal users): `npm run package` builds the TaskSAT wheel into
+`vscode-extension/python/` (`scripts/bundleWheel.mjs`, gitignored) and ships it in the
+`.vsix`; on the first Verify `src/bundled.ts` finds a Python >= 3.9, creates a venv in
+the extension's global storage (`env-<wheel name>`, `.ready` marker; older envs deleted)
+and pip-installs the wheel (Z3/PLY/matplotlib from PyPI — needs internet once). No
+settings, no pip, no git for the user. Builds without the wheel fall back to `tasksat`
+on PATH / `python3 -m tasksat`, with the "not installed" pip message.
+Publisher: `klaus-havelund` (the extension ID is `klaus-havelund.tasksat`).
 **Restricted Mode** (untrusted folder): `capabilities.untrustedWorkspaces = limited` —
 colouring and reports work, Verify refuses with a *Manage Workspace Trust* button
 (running the verifier executes a Python, possibly the workspace's `.venv`), and
@@ -213,12 +219,12 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
   (read-only site-packages) nothing is written. `parsetab.py` ships in the wheel; regenerate
   and commit it after grammar changes (any run in the checkout does).
 - **Dependencies**: runtime = ply, z3-solver (pinned exactly), matplotlib; extras `dev`
-  (pytest) and `advisor` (anthropic). `requires-python >= 3.10` (vermin: code needs 3.9).
+  (pytest) and `advisor` (anthropic). `requires-python >= 3.9` (vermin; tested with Apple's /usr/bin/python3 3.9.6 — the Python every Mac has).
   Graphviz stays optional. The advisor is repo-only (`tasksat_root()` = the checkout).
 - **Release**: `.github/workflows/release.yml` — on a `v*` tag, builds wheel + sdist +
   `.vsix`, smoke-tests the wheel outside the repo, attaches all to a GitHub Release.
   NOT done (needs the owner's accounts/tokens, and is public): `twine upload` to PyPI,
-  `vsce publish` (Marketplace publisher `nasa-jpl` must exist), `ovsx publish` (Open VSX).
+  `vsce publish` (Marketplace publisher `klaus-havelund` must exist), `ovsx publish` (Open VSX).
   Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
 - Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a
   `tasksat → src/smt` symlink on PYTHONPATH; read-only parser; wheel contents).
