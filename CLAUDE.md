@@ -162,6 +162,8 @@ and pip-installs the wheel (Z3/PLY/matplotlib from PyPI — needs internet once)
 settings, no pip, no git for the user. Builds without the wheel fall back to `tasksat`
 on PATH / `python3 -m tasksat`, with the "not installed" pip message.
 Publisher: `havelund` (the extension ID is `havelund.tasksat`) — a VS Code Marketplace name, unrelated to GitHub; set in `package.json` `"publisher"`.
+**On the Marketplace since 2026-12-10** (v0.1.0, uploaded by hand on the publisher page):
+https://marketplace.visualstudio.com/items?itemName=havelund.tasksat
 **Restricted Mode** (untrusted folder): `capabilities.untrustedWorkspaces = limited` —
 colouring and reports work, Verify refuses with a *Manage Workspace Trust* button
 (running the verifier executes a Python, possibly the workspace's `.venv`), and
@@ -227,8 +229,10 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
   Users install from https://github.com/nasa-jpl/tasksat/releases/latest (the docs link
   there). New version: bump both versions, update `vscode-extension/CHANGELOG.md`, push a
   tag `vX.Y.Z`. A tag is a public release — only when the user asks.
-  NOT done (needs the owner's accounts/tokens, and is public): `twine upload` to PyPI,
-  `vsce publish` (Marketplace publisher `havelund` must exist), `ovsx publish` (Open VSX).
+  Marketplace: v0.1.0 uploaded by hand. Later versions: upload the release's `.vsix` at
+  marketplace.visualstudio.com/manage/publishers/havelund (or Trusted Publishing, not set up).
+  Global Azure DevOps PATs were retired 2026-12-01, so `vsce login` with a PAT is not the way.
+  NOT done: `twine upload` to PyPI, `ovsx publish` (Open VSX).
   Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
 - Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a
   `tasksat → src/smt` symlink on PYTHONPATH; read-only parser; wheel contents).

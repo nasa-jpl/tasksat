@@ -7,10 +7,13 @@ TaskSAT's user interface. Documentation: <https://nasa-jpl.github.io/tasksat/>.
 
 ## Install
 
-1. Install the extension: download `tasksat-<version>.vsix` from the
-   [latest GitHub release](https://github.com/nasa-jpl/tasksat/releases/latest), then in VS Code
-   Extensions view › `⋯` › *Install from VSIX…*.
+1. In VS Code, open the Extensions view (⇧⌘X / Ctrl+Shift+X), search for **TaskSAT**
+   and click **Install** ([Marketplace page](https://marketplace.visualstudio.com/items?itemName=havelund.tasksat)).
 2. Open a folder with `.tn` files, open one, and click ▶.
+
+(Without Marketplace access — e.g. VSCodium — download `tasksat-<version>.vsix` from the
+[latest GitHub release](https://github.com/nasa-jpl/tasksat/releases/latest) and use Extensions view › `⋯` ›
+*Install from VSIX…*.)
 
 That is all. The verifier ships inside the extension; the first ▶ sets it up in a
 private environment (one time, about a minute — it downloads the Z3 solver). It needs
@@ -18,9 +21,8 @@ Python 3.9 or newer on the computer (macOS and most Linux systems have one); if 
 is none, the extension says so and links to python.org. Optional:
 [Graphviz](https://graphviz.org/) for the structure diagrams.
 
-**Updating.** A new version is a new `.vsix` on the [releases page](https://github.com/nasa-jpl/tasksat/releases):
-install it the same way, over the old one. The first ▶ after an update sets up the
-verifier again (about a minute).
+**Updating.** VS Code updates the extension automatically. The first ▶ after an
+update sets up the verifier again (about a minute).
 
 The older grammar-only extension *TaskNet* (`tasknet.tasknet`, from `vscode-dsl/`)
 is superseded by this one: uninstall it, as both define the `tasknet` language.
@@ -113,6 +115,8 @@ git tag -a v0.1.1 -m "TaskSAT 0.1.1" && git push origin v0.1.1
 The *Release* workflow (`.github/workflows/release.yml`) builds the `.vsix` (with the
 verifier inside) and the Python package, test-installs the package on a clean machine,
 and publishes them as a GitHub Release. Add the changes to `CHANGELOG.md` first.
+Then upload the release's `.vsix` to the Marketplace: marketplace.visualstudio.com/manage/publishers/havelund
+› the TaskSAT row › `⋯` › *Update*. Users get it automatically.
 
 **F5** from the repository root (`.vscode/launch.json`, "Run TaskSAT Extension")
 builds and opens an Extension Development Host on the repo.
