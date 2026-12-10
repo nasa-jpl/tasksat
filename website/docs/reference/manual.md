@@ -1618,7 +1618,13 @@ tasksat tasknet.tn
 #   timeline.png       timeline evolution
 #   structure.png      static structure diagram
 #   errors/            counterexample traces for violated properties
+#   report.html        the whole report as one interactive web page (see below)
 ```
+
+`report.html` is the VS Code report — verification checks, the interactive schedule and
+timeline charts, counterexamples, UNSAT analysis — in a single self-contained file that
+opens in any browser, offline. The run prints its location; `--open` opens it in the
+browser when the run finishes, and `--no-html` skips writing it.
 
 All TaskSAT-generated artifacts are organized under `.tasksat/`:
 - `.tasksat/transformed/` - Transformed tasknets with auto-instantiated tasks

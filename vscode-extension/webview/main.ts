@@ -1,16 +1,24 @@
 // Report webview. Receives ReportData from the host (src/reportPanel.ts) and renders
-// it — a port of src/smt/templates/verification_report.html without Bootstrap,
-// Monaco or the editing/notes/delete controls (VS Code itself covers those).
+// it — originally a port of the retired web UI's report page. The same bundle is the
+// standalone report.html the verifier writes for command-line users (see standalone.ts).
 
 import type {
   ErrorTrace, HostToWebview, LintFinding, PropertyResult, ReportData, Schedule, TimelineEvolution, UnsatCore,
   WebviewToHost,
 } from '../src/shared';
 import { badge, card, fmt, h, icon } from './dom';
+import { HostApi, embeddedReport, standaloneHost } from './standalone';
 import { TimelineView, destroyCharts, destroyChartsIn, renderAllTimelines, renderScheduleChart, renderSingle, renderStacked, setTaskColors } from './timelineCharts';
 
-declare function acquireVsCodeApi(): { postMessage(m: WebviewToHost): void; getState(): unknown; setState(s: unknown): void };
-const vscode = acquireVsCodeApi();
+declare function acquireVsCodeApi(): HostApi;
+
+/**
+ * Two hosts. In VS Code the extension posts ReportData and handles the buttons. As a
+ * standalone page (report.html, written by the verifier for command-line users) the
+ * data is embedded in the page and the buttons are handled here (standalone.ts).
+ */
+const STANDALONE = typeof acquireVsCodeApi === 'undefined';
+const vscode: HostApi = STANDALONE ? standaloneHost() : acquireVsCodeApi();
 interface UiState { timelineView?: TimelineView; singleTimeline?: string; showCommand?: boolean; scheduleTable?: boolean }
 const uiState = (): UiState => (vscode.getState() as UiState | undefined) ?? {};
 const send = (m: WebviewToHost) => vscode.postMessage(m);
@@ -18,13 +26,6 @@ const send = (m: WebviewToHost) => vscode.postMessage(m);
 const app = document.getElementById('app')!;
 let running = false;
 
-window.addEventListener('message', (e: MessageEvent<HostToWebview>) => {
-  const m = e.data;
-  if (m.type === 'report') render(m.data);
-  else if (m.type === 'empty') renderEmpty(m.name);
-  else if (m.type === 'running') setRunning(m.running);
-});
-send({ type: 'ready' });
 
 function setRunning(r: boolean): void {
   running = r;
@@ -82,6 +83,7 @@ const STATUS_TEXT: Record<string, [string, string]> = {
 };
 
 function verifyButtons(): HTMLElement[] {
+  if (STANDALONE) return [];
   return [
     h('button', { class: 'btn primary', 'data-verify': true, onclick: () => send({ type: 'verify' }) }, '▶ Verify'),
     h('button', { class: 'btn', 'data-verify': true, onclick: () => send({ type: 'verifyWithOptions' }) }, '⚙ Options…'),
@@ -91,12 +93,12 @@ function verifyButtons(): HTMLElement[] {
 function header(d: ReportData): HTMLElement {
   const m = d.metadata;
   const [text, kind] = STATUS_TEXT[m.status] ?? [m.status, 'muted'];
-  const runSel = h('select', {
+  const runSel = STANDALONE ? runLabel(d.run) : h('select', {
     title: 'Show an earlier run',
     onchange: (e: Event) => send({ type: 'selectRun', run: (e.target as HTMLSelectElement).value }),
   },
   h('option', { value: 'latest', selected: d.run === 'latest' }, 'latest'),
-  d.runs.map(r => h('option', { value: r, selected: d.run === r }, r.replace('_', ' ').replace(/-(\d\d)-(\d\d)$/, ':$1:$2'))));
+  d.runs.map(r => h('option', { value: r, selected: d.run === r }, runLabel(r))));
 
   return h('div', { class: 'report-header' },
     h('div', { class: 'title-row' },
@@ -108,7 +110,7 @@ function header(d: ReportData): HTMLElement {
         class: 'btn', title: 'What this report shows',
         onclick: () => { const p = document.getElementById('help'); if (p) p.hidden = !p.hidden; },
       }, '?'),
-      h('button', { class: 'btn', onclick: () => send({ type: 'openSource' }) }, 'Open source'),
+      STANDALONE ? null : h('button', { class: 'btn', onclick: () => send({ type: 'openSource' }) }, 'Open source'),
       ...verifyButtons()),
     h('div', { class: 'meta-row' },
       kv('Run', runSel),
@@ -154,7 +156,7 @@ function commandBox(cmd: string, cwd: string): HTMLElement {
   return h('div', { class: 'command-box', id: 'command-box', hidden: !uiState().showCommand },
     h('div', { class: 'command-box-head' },
       h('span', { class: 'muted small' }, `Runs in ${cwd}`),
-      h('button', {
+      STANDALONE ? null : h('button', {
         class: 'btn small', title: 'Type the command into a terminal — press Enter there to run it',
         onclick: () => send({ type: 'runInTerminal' }),
       }, 'Run in terminal')),
@@ -173,13 +175,13 @@ function helpPanel(): HTMLElement {
           li('Properties ∀∀', 'each property holds in every valid schedule from every initial state. A violation comes with a counterexample schedule.'),
           li('Realizability ∀∃', 'every allowed initial state admits at least one schedule (opt-in). Catches properties that hold only vacuously.'),
           li('Compositional', 'one session preserves invariant P, so any-length sequence of it does (opt-in).'),
-          li('unknown', 'the solver hit its time limit — raise it under Options… (property timeout).'))),
+          li('unknown', STANDALONE ? 'the solver hit its time limit — raise it with --property-timeout SECONDS.' : 'the solver hit its time limit — raise it under Options… (property timeout).'))),
       h('div', null,
         h('h3', null, 'Lint and errors'),
         h('ul', null,
           li('Advisory', 'something the spec cannot do or does not say; may be deliberate. Never blocks a run.'),
           li('Proven', 'no schedule can exist (no rule emits this today).'),
-          li('Problems panel', 'syntax, well-formedness and lint findings also appear as squiggles in the editor.')),
+          STANDALONE ? null : li('Problems panel', 'syntax, well-formedness and lint findings also appear as squiggles in the editor.')),
         h('h3', null, 'Timeline views'),
         h('ul', null,
           li('Grid', 'one chart per timeline.'),
@@ -190,6 +192,11 @@ function helpPanel(): HTMLElement {
       h('a', { href: '#', onclick: (e: Event) => { e.preventDefault(); send({ type: 'openDocs', page: 'manual' }); } }, 'Manual'), ' · ',
       h('a', { href: '#', onclick: (e: Event) => { e.preventDefault(); send({ type: 'openDocs', page: 'tutorial' }); } }, 'Tutorial'), ' · ',
       h('a', { href: '#', onclick: (e: Event) => { e.preventDefault(); send({ type: 'openDocs' }); } }, 'All documentation…')));
+}
+
+/** `2026-12-10_14-05-09` -> `2026-12-10 14:05:09` */
+function runLabel(r: string): string {
+  return r.replace('_', ' ').replace(/-(\d\d)-(\d\d)$/, ':$1:$2');
 }
 
 function kv(k: string, v: Node | string | undefined): HTMLElement | null {
@@ -209,7 +216,7 @@ function errorAlert(d: ReportData): HTMLElement | null {
       'Duplicate property or constraint names', 'Invalid timeline references', 'Invalid task dependencies']],
     error: ['Verification error', 'The verification failed due to an error in the specification.', []],
     timeout: ['Timeout', 'The Phase-1 validity solve hit its time limit. This is not UNSAT: no verdict was reached.', [
-      'Raise the limit (Verify with Options… → Validity solve timeout)', 'Try --no-unsat-core (single solve, no portfolio race)']],
+      STANDALONE ? 'Raise the limit (--timeout SECONDS)' : 'Raise the limit (Verify with Options… → Validity solve timeout)', 'Try --no-unsat-core (single solve, no portfolio race)']],
   };
   const b = blocks[s];
   if (!b) return null;
@@ -360,7 +367,7 @@ function checksCard(d: ReportData): HTMLElement {
         [h('code', null, real.formula ?? ''), real.note ? h('div', { class: 'small muted' }, real.note) : null,
           cex(real, 'counterexample initial state')].filter(Boolean) as Node[],
         sec(real.duration_sec), real.status === 'violated' ? jsonButton('realizability_unsat_core.json', 'Unsat core') : null)
-      : row('muted', statusIcon('none'), 'Realizability', '∀∃', [h('span', { class: 'small' }, 'Not run — enable with --realizability (Options…).')], ''));
+      : row('muted', statusIcon('none'), 'Realizability', '∀∃', [h('span', { class: 'small' }, STANDALONE ? 'Not run — enable with --realizability.' : 'Not run — enable with --realizability (Options…).')], ''));
   }
   if (comp) {
     rows.push(row('', statusIcon(comp.status), h('strong', null, 'Compositional proof'), '∀∀·∀∃',
@@ -402,7 +409,7 @@ function scheduleTable(s: Schedule): HTMLElement {
 }
 
 function zoomableImage(src: string, alt: string, image: string): HTMLElement {
-  const img = h('img', { src, alt, title: 'Click to open in an editor tab', onclick: () => send({ type: 'openImage', image }) });
+  const img = h('img', { src, alt, title: STANDALONE ? 'Click to open full size' : 'Click to open in an editor tab', onclick: () => send({ type: 'openImage', image }) });
   const val = h('span', { class: 'muted small zoomval' }, '100%');
   const slider = h('input', {
     type: 'range', min: 25, max: 200, value: 100, step: 5, title: 'Resize',
@@ -447,7 +454,7 @@ function scheduleCard(d: ReportData): HTMLElement {
   h('summary', null, `Schedule table (${n} task${n === 1 ? '' : 's'})`),
   h('div', { class: 'table-scroll' }, scheduleTable(d.schedule))) : null;
   const imageButton = d.images.gantt && d.schedule
-    ? h('button', { class: 'btn small', title: 'Open the Gantt chart image (PNG) in an editor tab', onclick: () => send({ type: 'openImage', image: 'gantt' }) }, 'Open image')
+    ? h('button', { class: 'btn small', title: STANDALONE ? 'Open the Gantt chart image (PNG)' : 'Open the Gantt chart image (PNG) in an editor tab', onclick: () => send({ type: 'openImage', image: 'gantt' }) }, 'Open image')
     : null;
   return card('Schedule', [chart, table], {
     actions: [imageButton, d.schedule ? jsonButton('schedule.json') : null],
@@ -556,4 +563,20 @@ function consoleCard(out?: string): HTMLElement | null {
 
 function jsonButton(file: string, label = 'json'): HTMLElement {
   return h('button', { class: 'btn small', title: `Open ${file}`, onclick: () => send({ type: 'openJson', file }) }, `{ } ${label}`);
+}
+
+// --- start (last: render() needs every const above, e.g. STATUS_TEXT) -------
+
+if (STANDALONE) {
+  document.body.classList.add('standalone');
+  const d = embeddedReport();
+  if (d) render(d); else renderEmpty('this model');
+} else {
+  window.addEventListener('message', (e: MessageEvent<HostToWebview>) => {
+    const m = e.data;
+    if (m.type === 'report') render(m.data);
+    else if (m.type === 'empty') renderEmpty(m.name);
+    else if (m.type === 'running') setRunning(m.running);
+  });
+  send({ type: 'ready' });
 }

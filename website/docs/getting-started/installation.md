@@ -43,6 +43,17 @@ python3 -m pip install "git+https://github.com/nasa-jpl/tasksat"
 This gives a `tasksat` command that works in any folder: `tasksat model.tn`. Results
 go where the VS Code extension also finds them.
 
+**The report in a browser.** Every run also writes `report.html`: the same report as in
+VS Code, with the interactive schedule and timeline charts, as one file that opens in
+any web browser (no VS Code, no internet). The run prints where it is:
+
+```
+🌐 Report (open in a browser): file:///…/.tasksat/schedules/model.tn/latest/report.html
+```
+
+`tasksat model.tn --open` opens it in the browser when the run finishes. The file is
+self-contained, so you can also mail it to someone or keep it with your results.
+
 ### Clone the repository (to develop TaskSAT, or run its examples and tests)
 
 ```bash

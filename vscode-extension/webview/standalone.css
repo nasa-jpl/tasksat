@@ -1,0 +1,58 @@
+/* Standalone report.html (command line): the VS Code theme variables report.css uses,
+   defined for a browser. Light by default, dark when the OS asks for it. */
+:root {
+  --vscode-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --vscode-font-size: 14px;
+  --vscode-editor-font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --vscode-foreground: #1f2328;
+  --vscode-descriptionForeground: #656d76;
+  --vscode-editor-background: #ffffff;
+  --vscode-sideBar-background: #f6f8fa;
+  --vscode-panel-border: #d0d7de;
+  --vscode-textCodeBlock-background: rgba(175, 184, 193, 0.2);
+  --vscode-textLink-foreground: #0969da;
+  --vscode-button-background: #1f6feb;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-hoverBackground: #1a5fd0;
+  --vscode-button-secondaryBackground: #eaeef2;
+  --vscode-button-secondaryForeground: #1f2328;
+  --vscode-button-secondaryHoverBackground: #dde3e9;
+  --vscode-button-border: #d0d7de;
+  --vscode-dropdown-background: #ffffff;
+  --vscode-dropdown-foreground: #1f2328;
+  --vscode-dropdown-border: #d0d7de;
+  --vscode-testing-iconPassed: #1a7f37;
+  --vscode-testing-iconFailed: #cf222e;
+  --vscode-problemsWarningIcon-foreground: #9a6700;
+  --vscode-problemsInfoIcon-foreground: #0969da;
+  --vscode-inputValidation-errorBackground: #ffebe9;
+  --vscode-inputValidation-warningBackground: #fff8c5;
+  --vscode-editorCursor-foreground: #1f2328;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --vscode-foreground: #e6edf3;
+    --vscode-descriptionForeground: #8d96a0;
+    --vscode-editor-background: #0d1117;
+    --vscode-sideBar-background: #161b22;
+    --vscode-panel-border: #30363d;
+    --vscode-textCodeBlock-background: rgba(110, 118, 129, 0.25);
+    --vscode-textLink-foreground: #4493f8;
+    --vscode-button-secondaryBackground: #21262d;
+    --vscode-button-secondaryForeground: #e6edf3;
+    --vscode-button-secondaryHoverBackground: #30363d;
+    --vscode-button-border: #30363d;
+    --vscode-dropdown-background: #0d1117;
+    --vscode-dropdown-foreground: #e6edf3;
+    --vscode-dropdown-border: #30363d;
+    --vscode-testing-iconPassed: #3fb950;
+    --vscode-testing-iconFailed: #f85149;
+    --vscode-problemsWarningIcon-foreground: #d29922;
+    --vscode-problemsInfoIcon-foreground: #4493f8;
+    --vscode-inputValidation-errorBackground: #3d1418;
+    --vscode-inputValidation-warningBackground: #3b2e00;
+    --vscode-editorCursor-foreground: #e6edf3;
+  }
+}
+body.standalone { max-width: 1400px; margin: 0 auto; }
+.standalone-footer { margin-top: 2rem; font-size: 0.85em; color: var(--vscode-descriptionForeground); }

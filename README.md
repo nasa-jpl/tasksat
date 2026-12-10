@@ -21,7 +21,7 @@ TaskSAT's user interface is a VS Code extension: verify from the editor, see err
 
 The verifier ships inside the extension and sets itself up on the first ▶ (one time, about a minute). It needs Python 3.9 or newer on the computer, which macOS and most Linux systems have. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.
 
-**Command line (optional).** `pip install "git+https://github.com/nasa-jpl/tasksat"` gives a `tasksat` command: `tasksat model.tn` (`tasksat --help` for the options). Results go under `.tasksat/schedules/` in the model's project folder, where the extension also finds them.
+**Command line (optional).** `pip install "git+https://github.com/nasa-jpl/tasksat"` gives a `tasksat` command: `tasksat model.tn` (`tasksat --help` for the options). Each run also writes `report.html`, the same report with its interactive charts as one page that opens in any browser (`tasksat model.tn --open` opens it). Results go under `.tasksat/schedules/` in the model's project folder, where the extension also finds them.
 
 **Developing TaskSAT.** Clone the repository and use its own environment; the extension then runs the checkout's verifier:
 

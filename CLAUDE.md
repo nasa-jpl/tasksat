@@ -242,6 +242,24 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
 - Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a
   `tasksat → src/smt` symlink on PYTHONPATH; read-only parser; wheel contents).
 
+## report.html (the report for command-line users)
+
+Every CLI run writes `report.html` into its run folder and `latest/` (and prints a
+`file://` link; `--open` opens a browser, `--no-html` skips it). It is the **extension's
+report itself**, standalone: `vscode-extension/esbuild.mjs` builds `webview/main.ts` a
+second time into `src/smt/report_assets/report.js` (+ `report.css` = `webview/report.css`
++ `webview/standalone.css`, which defines the `--vscode-*` theme variables for a browser,
+light/dark). These assets are **committed** (so pip install from git works without Node)
+— rebuild with `node esbuild.mjs` in `vscode-extension/` after webview changes;
+`tests/test_report_html.py` checks they exist. `src/smt/tasknet_report_html.py` builds the
+same `ReportData` as `loadReport()` in `src/artifacts.ts` (keep in sync), embeds it as
+JSON and the PNGs as data: URIs → one self-contained file (~250–800 KB, ~6 ms).
+In the page, `typeof acquireVsCodeApi === 'undefined'` → STANDALONE: `webview/standalone.ts`
+stands in for the host (copy command, open json/png beside the page, docs links); the
+Verify/Options/Open source/run picker/Run in terminal controls are not shown. The
+startup code must stay at the END of `main.ts` (render() needs the module's consts).
+The extension's own runs write the page too (cheap; shareable).
+
 ## Architecture
 
 TaskSAT uses SMT-based scheduling:

@@ -29,3 +29,8 @@ produce the Gantt charts and timeline plots written to
 ---------------
 
 .. automodule:: color_utils
+
+``tasknet_report_html``
+-----------------------
+
+.. automodule:: tasknet_report_html

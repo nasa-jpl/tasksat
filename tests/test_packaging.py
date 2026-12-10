@@ -87,7 +87,8 @@ def test_wheel_contents(tmp_path):
     if r.returncode != 0 or not wheels:
         pytest.skip(f'cannot build a wheel here (offline?): {r.stderr[-300:]}')
     names = zipfile.ZipFile(wheels[0]).namelist()
-    for f in ('tasksat/__main__.py', 'tasksat/parsetab.py', 'tasksat/tasknet_verifier.py'):
+    for f in ('tasksat/__main__.py', 'tasksat/parsetab.py', 'tasksat/tasknet_verifier.py',
+              'tasksat/tasknet_report_html.py', 'tasksat/report_assets/report.js', 'tasksat/report_assets/report.css'):
         assert f in names
     assert not any(n.startswith(('tests/', 'tasksat/tests')) for n in names)
     ep = next(n for n in names if n.endswith('entry_points.txt'))

@@ -28,6 +28,7 @@ import time
 from pprint import pprint
 from io import StringIO
 from typing import Optional
+from pathlib import Path
 
 # Set environment variable to request unbuffered mode
 os.environ['PYTHONUNBUFFERED'] = '1'
@@ -99,7 +100,39 @@ def run_dirs(tn_path):
     latest_dir = base / 'latest'
     run_dir.mkdir(parents=True, exist_ok=True)
     latest_dir.mkdir(parents=True, exist_ok=True)
+    global _LAST_RUN
+    _LAST_RUN = (run_dir, latest_dir, tn_path)
     return run_dir, latest_dir
+
+
+#: The run folders of the latest run_dirs() call (for report.html after main()).
+_LAST_RUN = None
+
+
+def write_html_report(open_browser: bool = False) -> None:
+    """Write report.html for the run main() just made, and print where it is.
+
+    The page is the VS Code report as one self-contained file (tasknet_report_html),
+    for command-line users. Never fails the run: a problem is reported and skipped.
+    """
+    if _LAST_RUN is None:
+        return
+    run_dir, latest_dir, tn_path = _LAST_RUN
+    try:
+        from tasknet_report_html import write_report_html
+        root = output_root(tn_path)
+        page = write_report_html(run_dir, latest_dir, Path(tn_path).stem,
+                                 model_key(tn_path, root), str(root))
+    except Exception as e:  # noqa: BLE001 — a report problem must not hide the verdict
+        print(warning(f"⚠️  report.html not written: {e}"))
+        return
+    if page is None:
+        return
+    url = page.resolve().as_uri()
+    print(f"🌐 Report (open in a browser): {url}")
+    if open_browser:
+        import webbrowser
+        webbrowser.open(url)
 
 
 def recorded_command(path: str, mode: str = 'optimize', extra=()) -> str:
@@ -965,6 +998,10 @@ def cli(argv=None):
                         help='Run the static lint pass and exit without solving. Runs in milliseconds on networks far too large for the solver to decide.')
     parser.add_argument('--property-timeout', type=float, default=None,
                         help='Per-property Z3 timeout in seconds for the temporal-property / final-block (AA safety) checks. Default 10s. Raise it for heavy nonlinear ∀-schedule queries (e.g. many rate-timeline tasks) that would otherwise report UNKNOWN.')
+    parser.add_argument('--open', action='store_true',
+                        help='Open the report (report.html) in the web browser when the run finishes.')
+    parser.add_argument('--no-html', action='store_true',
+                        help='Do not write report.html (the interactive report page) for this run.')
     parser.add_argument('--output-dir', default=None, metavar='DIR',
                         help='Write results to DIR/.tasksat/ (default: $TASKSAT_OUTPUT_DIR, else the '
                              'project root above the .tn file — nearest folder with tasksat.toml, '
@@ -993,6 +1030,8 @@ def cli(argv=None):
              run_lint=not args.no_lint, lint_only=args.lint_only)
     finally:
         sys.stdout = old_stdout
+    if not args.no_html:
+        write_html_report(open_browser=args.open)
 
 
 if __name__ == "__main__":

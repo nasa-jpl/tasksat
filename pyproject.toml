@@ -39,3 +39,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 package-dir = { "tasksat" = "src/smt" }
 packages = ["tasksat"]
+
+# The report.html renderer (built from vscode-extension/webview by its esbuild.mjs).
+[tool.setuptools.package-data]
+tasksat = ["report_assets/*"]
