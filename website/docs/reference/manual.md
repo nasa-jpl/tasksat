@@ -663,7 +663,9 @@ task drive2 : drive {}
 
 A `taskdef` may declare **nested `task` children** inside its body, turning it
 into a **session**: a reusable group of subtasks with their own internal
-structure. Instantiating the session once expands to the whole group.
+structure. Instantiating the session once expands to the whole group. In planning
+terms a session is a **super task** (an abstract task decomposed into sub-tasks),
+and a session can itself contain sessions.
 
 ```tasknet
 taskdef PreHeat { duration_range [30, 40]; }
@@ -701,7 +703,10 @@ task drive1__drive   : Drive { after drive1__preheat; }
    `after <otherSession>` (e.g. `drive2 after drive1`) applies to **every** child
    of the referrer and references **all** children of the target. This means the
    entire `drive2` session starts after the entire `drive1` session ends
-   ("after the whole predecessor session").
+   ("after the whole predecessor session"). The same holds for an ordinary task
+   (`task report : Report { after drive1; }`) and for a child whose sibling is
+   itself a session: `after` a session means after **all** of its subtasks,
+   at every nesting level.
 
 **Example fan-out** for the two-instance spec above:
 

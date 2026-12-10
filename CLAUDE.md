@@ -406,7 +406,8 @@ Creates: `predrive_auto_0` (for drive1), `predrive_auto_1` (for drive2)
 
 ### Sessions (Nested Subtasks)
 
-A `taskdef` whose body contains nested `task` declarations is a **session**. It is
+A `taskdef` whose body contains nested `task` declarations is a **session** (a
+**super task** in planning/MEXEC terms; the manual mentions both names). It is
 **pure sugar**: each session instance is flattened into ordinary qualified
 instances before any solver work — **zero solver changes, no new semantics**.
 
@@ -418,7 +419,9 @@ instances before any solver work — **zero solver changes, no new semantics**.
   (`after drive1__preheat`), scoping it to its own instance.
 - **Conservative fan-out**: a session-level `after <otherSession>` applies to
   EVERY child of the referrer and references ALL children of the target
-  ("after the whole predecessor session").
+  ("after the whole predecessor session"). An ordinary task's `after <session>`
+  (top level, or a child whose sibling is a nested session) also expands to all
+  the session's children (fixed 2026-12-10; before: "non-existent task").
 - **Transform pass**: `tasknet_transforms.py:flatten_sessions()`, Pass 0.5 —
   after `expand_task_ranges`, before `desugar_sequence` and (crucially) before
   `instantiate_from_definitions`.
