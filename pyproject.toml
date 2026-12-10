@@ -1,6 +1,6 @@
 [project]
 name = "tasksat"
-version = "0.1.2"
+version = "0.1.3"
 description = "Task scheduling verification with SMT-based automated reasoning"
 readme = "README.md"
 license = "Apache-2.0"

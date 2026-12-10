@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 — 2026-12-10
+
+- Sidebar: each model shows its latest verdict and run history again (results were
+  looked up by file name instead of path).
+- Sidebar: clicking a model opens the `.tn` file, and its latest report beside it.
+
 ## 0.1.2 — 2026-12-10
 
 - Command line: every run also writes `report.html`, the same report with its
