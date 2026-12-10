@@ -13,7 +13,7 @@ This guide will get you up and running with TaskSAT in a few minutes.
 ### In VS Code (recommended)
 
 1. Download `tasksat-<version>.vsix` from the
-   [GitHub releases](https://github.com/nasa-jpl/tasksat/releases).
+   [latest GitHub release](https://github.com/nasa-jpl/tasksat/releases/latest).
 2. In VS Code: Extensions view › `⋯` › *Install from VSIX…*, and pick the file.
 3. Open a `.tn` file and click ▶.
 
@@ -22,6 +22,10 @@ itself up on the first ▶ (one time, about a minute: it downloads the Z3 solver
 needs Python 3.9 or newer on the computer, which macOS and most Linux systems already
 have; if there is none, the extension says so and links to python.org. See
 [Use TaskSAT in VS Code](#use-tasksat-in-vs-code) below.
+
+**Updating.** A new version is a new `.vsix` on the [releases page](https://github.com/nasa-jpl/tasksat/releases):
+install it the same way, over the old one. The first ▶ after an update sets up the
+verifier again (about a minute).
 
 Optional: [Graphviz](https://graphviz.org/) (`brew install graphviz` on macOS,
 `apt install graphviz` on Debian/Ubuntu) for the structure diagrams. Without it they

@@ -16,7 +16,7 @@ The docs source lives in [`website/docs/`](website/docs/) and is built with [Doc
 
 TaskSAT's user interface is a VS Code extension: verify from the editor, see errors in the Problems panel, and browse reports with interactive schedule and timeline charts.
 
-1. Download `tasksat-<version>.vsix` from the [releases](https://github.com/nasa-jpl/tasksat/releases) and install it in VS Code (Extensions view › `⋯` › *Install from VSIX…*).
+1. Download `tasksat-<version>.vsix` from the [latest release](https://github.com/nasa-jpl/tasksat/releases/latest) and install it in VS Code (Extensions view › `⋯` › *Install from VSIX…*).
 2. Open a `.tn` file and click ▶.
 
 The verifier ships inside the extension and sets itself up on the first ▶ (one time, about a minute). It needs Python 3.9 or newer on the computer, which macOS and most Linux systems have. See [`vscode-extension/README.md`](vscode-extension/README.md) for details.

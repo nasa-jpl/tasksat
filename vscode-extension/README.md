@@ -8,7 +8,7 @@ TaskSAT's user interface. Documentation: <https://nasa-jpl.github.io/tasksat/>.
 ## Install
 
 1. Install the extension: download `tasksat-<version>.vsix` from the
-   [GitHub releases](https://github.com/nasa-jpl/tasksat/releases), then in VS Code
+   [latest GitHub release](https://github.com/nasa-jpl/tasksat/releases/latest), then in VS Code
    Extensions view › `⋯` › *Install from VSIX…*.
 2. Open a folder with `.tn` files, open one, and click ▶.
 
@@ -17,6 +17,10 @@ private environment (one time, about a minute — it downloads the Z3 solver). I
 Python 3.9 or newer on the computer (macOS and most Linux systems have one); if there
 is none, the extension says so and links to python.org. Optional:
 [Graphviz](https://graphviz.org/) for the structure diagrams.
+
+**Updating.** A new version is a new `.vsix` on the [releases page](https://github.com/nasa-jpl/tasksat/releases):
+install it the same way, over the old one. The first ▶ after an update sets up the
+verifier again (about a minute).
 
 The older grammar-only extension *TaskNet* (`tasknet.tasknet`, from `vscode-dsl/`)
 is superseded by this one: uninstall it, as both define the `tasknet` language.
@@ -98,6 +102,17 @@ npm test             # integration test in a real VS Code (downloads it once int
 npm run package      # -> tasksat-<version>.vsix (bundles the Python wheel into python/)
 code --install-extension tasksat-0.1.0.vsix
 ```
+
+**Releasing a new version.** Raise `version` in `vscode-extension/package.json` and in
+`pyproject.toml` (keep them equal), commit, then tag and push:
+
+```bash
+git tag -a v0.1.1 -m "TaskSAT 0.1.1" && git push origin v0.1.1
+```
+
+The *Release* workflow (`.github/workflows/release.yml`) builds the `.vsix` (with the
+verifier inside) and the Python package, test-installs the package on a clean machine,
+and publishes them as a GitHub Release. Add the changes to `CHANGELOG.md` first.
 
 **F5** from the repository root (`.vscode/launch.json`, "Run TaskSAT Extension")
 builds and opens an Extension Development Host on the repo.

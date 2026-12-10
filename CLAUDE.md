@@ -223,6 +223,10 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
   Graphviz stays optional. The advisor is repo-only (`tasksat_root()` = the checkout).
 - **Release**: `.github/workflows/release.yml` — on a `v*` tag, builds wheel + sdist +
   `.vsix`, smoke-tests the wheel outside the repo, attaches all to a GitHub Release.
+  **v0.1.0 published 2026-12-10**: https://github.com/nasa-jpl/tasksat/releases/tag/v0.1.0 .
+  Users install from https://github.com/nasa-jpl/tasksat/releases/latest (the docs link
+  there). New version: bump both versions, update `vscode-extension/CHANGELOG.md`, push a
+  tag `vX.Y.Z`. A tag is a public release — only when the user asks.
   NOT done (needs the owner's accounts/tokens, and is public): `twine upload` to PyPI,
   `vsce publish` (Marketplace publisher `havelund` must exist), `ovsx publish` (Open VSX).
   Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
