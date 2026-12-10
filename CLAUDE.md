@@ -195,7 +195,7 @@ cd vscode-extension && npm install
 npm run build | watch | typecheck
 npm test          # @vscode/test-electron integration test, real verifier runs (needs repo .venv;
                   # also runs "installed mode" via PYTHONPATH -> a tasksat symlink to src/smt)
-npm run package   # -> tasksat-<ver>.vsix ; code --install-extension tasksat-0.1.0.vsix
+npm run package   # -> tasksat-<ver>.vsix ; code --install-extension tasksat-<ver>.vsix
 ```
 `vscode-dsl/` is the older grammar-only extension (`tasknet.tasknet`; users should
 uninstall it, both define the `tasknet` language); its grammar was copied into
@@ -229,9 +229,12 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
   Users install from https://github.com/nasa-jpl/tasksat/releases/latest (the docs link
   there). New version: bump both versions, update `vscode-extension/CHANGELOG.md`, push a
   tag `vX.Y.Z`. A tag is a public release — only when the user asks.
-  Marketplace: v0.1.0 uploaded by hand. Later versions: upload the release's `.vsix` at
-  marketplace.visualstudio.com/manage/publishers/havelund (or Trusted Publishing, not set up).
-  Global Azure DevOps PATs were retired 2026-12-01, so `vsce login` with a PAT is not the way.
+  Marketplace: v0.1.0 uploaded by hand; from v0.1.1 the workflow's last step publishes the
+  `.vsix` with `vsce publish --oidc` (Trusted Publishing: a policy on the `havelund` publisher
+  trusting nasa-jpl/tasksat + `release.yml`, no environment — renaming the workflow breaks it;
+  `id-token: write` permission). Global Azure DevOps PATs were retired 2026-12-01, so no PAT
+  route. Fallback: upload the release's `.vsix` at marketplace.visualstudio.com/manage/publishers/havelund.
+  The Marketplace rejects a version it already has: bump before tagging.
   NOT done: `twine upload` to PyPI, `ovsx publish` (Open VSX).
   Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
 - Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a

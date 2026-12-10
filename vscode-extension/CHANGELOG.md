@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-10
+
+- Install from the VS Code Marketplace (search *TaskSAT* in the Extensions view);
+  new versions arrive automatically.
+- Getting started and README describe the Marketplace install.
+
 ## 0.1.0 — 2026-12
 
 First release.

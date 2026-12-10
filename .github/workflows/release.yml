@@ -2,8 +2,13 @@ name: Release
 
 # Push a tag `vX.Y.Z` (matching the version in pyproject.toml and
 # vscode-extension/package.json) to build the Python wheel + sdist and the VS Code
-# extension, and attach them to a GitHub Release. Publishing to PyPI or the VS Code
-# Marketplace is NOT done here (it needs accounts and tokens).
+# extension, attach them to a GitHub Release, and publish the extension to the
+# VS Code Marketplace.
+#
+# Marketplace publishing uses Trusted Publishing (OpenID Connect), no stored token: the
+# publisher `havelund` has a policy trusting nasa-jpl/tasksat, workflow release.yml, no
+# environment (marketplace.visualstudio.com/manage/publishers/havelund › Trusted Publishing).
+# Renaming this file breaks that policy. PyPI is not published here.
 on:
   push:
     tags: ['v*']
@@ -11,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # OIDC token for Marketplace Trusted Publishing
 
 jobs:
   release:
@@ -50,3 +56,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --title "TaskSAT $GITHUB_REF_NAME" --generate-notes
+
+      # After the GitHub Release, so a Marketplace failure still leaves the .vsix
+      # downloadable (and uploadable by hand on the publisher page).
+      - name: Publish the extension to the VS Code Marketplace
+        if: startsWith(github.ref, 'refs/tags/')
+        run: npx --yes @vscode/vsce@^4.1.1 publish --oidc --packagePath dist/tasksat-*.vsix
