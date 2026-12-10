@@ -17,6 +17,13 @@ A TaskSAT specification (`.tn` file) defines a scheduling problem with:
 - **Tasks**: Operations with durations, constraints, and effects
 - **Properties**: Temporal logic formulas that must hold
 
+
+:::note Commands in this guide
+Commands are written for the `tasksat` command line (see [Installation](../getting-started/installation.md#on-the-command-line)).
+In VS Code, ▶ runs the same check; the other flags are under **Verify with Options…**
+and the `⋯` menu. In the TaskSAT repository, `tasksat` is `python src/smt/tasknet_verifier.py`.
+:::
+
 ## Comments
 
 TaskSAT supports both hash-style and C-style line comments:
@@ -1213,9 +1220,9 @@ Lint runs on every verification and costs milliseconds. It is silent when it has
 nothing to say, so a clean spec's output is unchanged.
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn              # lint runs, then verify
-python src/smt/tasknet_verifier.py tasknet.tn --lint-only  # lint and stop, no solve
-python src/smt/tasknet_verifier.py tasknet.tn --no-lint    # suppress the report
+tasksat tasknet.tn              # lint runs, then verify
+tasksat tasknet.tn --lint-only  # lint and stop, no solve
+tasksat tasknet.tn --no-lint    # suppress the report
 ```
 
 #### Two severities
@@ -1319,7 +1326,7 @@ networks above); on networks like the sequential-chain benchmarks the labelled
 solver is 10x faster, and this option makes them much slower:
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn --no-unsat-core
+tasksat tasknet.tn --no-unsat-core
 ```
 
 ### Bounding the Solve (`--timeout`)
@@ -1328,7 +1335,7 @@ Phase 1 is where the solve cost lives, and on large or tightly-coupled networks
 it can run a long time. Pass `--timeout SECONDS` to bound it:
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn --timeout 10
+tasksat tasknet.tn --timeout 10
 ```
 
 The limit applies to the Phase-1 validity solve (and its second core). If the
@@ -1403,7 +1410,7 @@ vacuously true for initial states that admit no schedules at all.
 The opt-in realizability check closes this gap:
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn --realizability
+tasksat tasknet.tn --realizability
 ```
 
 **Semantics:** `forall initial state i . exists schedule s . valid(i, s)`
@@ -1469,7 +1476,7 @@ postcondition are the same predicate `P`, so `{P} S {P}` composes inductively to
 opt in:
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn --compositional
+tasksat tasknet.tn --compositional
 ```
 ```tasknet
 invariant compositional { mode = idle; }   // or plain `invariant {}` + --compositional
@@ -1558,10 +1565,10 @@ Auto-instantiated tasks (e.g., `preheat_auto_0`) only exist in the transformed A
 
 ```bash
 # Normal verification (auto-writes transformed file if auto-instantiation occurs)
-python src/smt/tasknet_verifier.py input.tn
+tasksat input.tn
 
 # Skip verification and only generate transformed file
-python src/smt/tasknet_verifier.py input.tn --transform-only
+tasksat input.tn --transform-only
 ```
 
 **Example output when auto-instantiation occurs:**
@@ -1602,7 +1609,7 @@ cat .tasksat/transformed/input_transformed.tn
 Every verification run writes its artifacts to a timestamped directory, with `latest` pointing at the most recent run:
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn
+tasksat tasknet.tn
 # Generates, under .tasksat/schedules/<key>/<timestamp>/ (and .../latest/):
 #   metadata.json      run status and timing
 #   schedule.json      the schedule found

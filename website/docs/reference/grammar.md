@@ -364,7 +364,7 @@ The check has two parts over the same P (both must hold for a HOLDS verdict):
   no schedule.
 
 Assumes γ = 0 (no inter-session gap drift) in this first cut. Run with:
-`python src/smt/tasknet_verifier.py net.tn --compositional`.
+`tasksat net.tn --compositional`.
 
 ## Keywords
 
@@ -477,9 +477,9 @@ tasknet RoverMission {
 ## Usage
 
 ```bash
-python src/smt/tasknet_verifier.py tasknet.tn
-python src/smt/tasknet_verifier.py tasknet.tn --mode satisfy
-python src/smt/tasknet_verifier.py tasknet.tn --transform-only
-python src/smt/tasknet_verifier.py tasknet.tn --realizability
-python src/smt/tasknet_verifier.py tasknet.tn --compositional
+tasksat tasknet.tn
+tasksat tasknet.tn --mode satisfy
+tasksat tasknet.tn --transform-only
+tasksat tasknet.tn --realizability
+tasksat tasknet.tn --compositional
 ```

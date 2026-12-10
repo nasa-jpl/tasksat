@@ -265,10 +265,16 @@ The `collect` task shows some new concepts. It has a pre-condition containing a 
 
 #### Finding a Schedule for the So Far Shown Model
 
-If we comment out the constraints and properties at the bottom of the tasknet, and apply the tasknet explorer on it as follows:
+:::note Commands in this guide
+Commands are written for the `tasksat` command line (see [Installation](./installation.md#on-the-command-line)).
+In VS Code, ▶ runs the same check; the other flags are under **Verify with Options…**
+and the `⋯` menu. In the TaskSAT repository, `tasksat` is `python src/smt/tasknet_verifier.py`.
+:::
+
+If we comment out the constraints and properties at the bottom of the tasknet, and verify it (▶ in VS Code), or on the command line:
 
 ```bash
-python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn
+tasksat rover2.tn
 ```
 
 We get an output looking like this (the exact schedule may differ between versions of TaskSAT and Z3; any schedule satisfying the constraints is a correct answer):
@@ -942,7 +948,7 @@ You defined 3 tasks, got 9 tasks total (3 downlinks + 6 thermal), reducing speci
 Use `--transform-only` to see exactly what TaskSAT created without running verification:
 
 ```bash
-python src/smt/tasknet_verifier.py AutoRover.tn --transform-only
+tasksat AutoRover.tn --transform-only
 cat .tasksat/transformed/AutoRover_transformed.tn
 ```
 
@@ -1147,19 +1153,19 @@ TaskSAT supports two verification modes: `optimize` mode and `satisfy` mode.
 `optimize` mode is activated as follows:
 
 ```bash
-python src/smt/tasknet_verifier.py some_tasknet.tn --mode optimize
+tasksat some_tasknet.tn --mode optimize
 ```
 
 or, since `optimize` mode is the default:
 
 ```
-python src/smt/tasknet_verifier.py some_tasknet.tn
+tasksat some_tasknet.tn
 ```
 
 `satisfy` mode is activated as follows:
 
 ```bash
-python src/smt/tasknet_verifier.py some_tasknet.tn --mode satisfy
+tasksat some_tasknet.tn --mode satisfy
 ```
 
 ### Explanation
@@ -1221,7 +1227,7 @@ pass, yet the mission cannot be scheduled if the battery happens to start below
 from it.
 
 ```bash
-python src/smt/tasknet_verifier.py some_tasknet.tn --realizability
+tasksat some_tasknet.tn --realizability
 ```
 
 The check alternates quantifiers (∀∃), which a single solver call cannot decide
@@ -1359,6 +1365,9 @@ share a single scale — a node box on the left is exactly the same size as one 
 
 ### Basic Usage
 
+In VS Code: **Show Structure** in the `⋯` menu of the editor title bar. In the TaskSAT
+repository the diagram can also be drawn by the standalone tool:
+
 ```bash
 python src/smt/tasknet_structure_viz.py tests/tasknet_files/examples/rover2.tn
 ```
@@ -1381,7 +1390,7 @@ writes the diagram to the normal run location (`.tasksat/schedules/<key>/latest/
 where the VS Code report picks it up:
 
 ```bash
-python src/smt/tasknet_verifier.py tests/tasknet_files/examples/rover2.tn --structure-only
+tasksat rover2.tn --structure-only
 ```
 
 ### Node styling
