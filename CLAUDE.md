@@ -156,6 +156,11 @@ workspace (`src/smt/tasknet_verifier.py` + `.venv`, developer mode) → the inst
 (`<tasksat.pythonPath> -m tasksat`, else `<ws>/.venv/bin/tasksat`, else `tasksat` on PATH,
 else `python3 -m tasksat`). If it is not installed (spawn fails / `No module named tasksat`)
 Verify offers the pip install command. So the extension works in any folder of `.tn` files.
+**Restricted Mode** (untrusted folder): `capabilities.untrustedWorkspaces = limited` —
+colouring and reports work, Verify refuses with a *Manage Workspace Trust* button
+(running the verifier executes a Python, possibly the workspace's `.venv`), and
+`tasksat.pythonPath`/`verifierPath` are restricted settings. Without the declaration
+VS Code disabled the whole extension in a new folder (no colours, no ▶).
 
 - Commands: Verify / Verify (satisfy) / Verify with Options… / Lint Only / Show
   Structure / Show Transformed TaskNet / Cancel — editor title bar, CodeLens, sidebar.

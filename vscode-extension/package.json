@@ -22,6 +22,13 @@
     "Other"
   ],
   "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode TaskSAT colours .tn files and shows earlier reports, but does not run the verifier: it executes a Python program, possibly one from the workspace (.venv, tasksat.pythonPath). Trust the folder to verify.",
+      "restrictedConfigurations": ["tasksat.pythonPath", "tasksat.verifierPath"]
+    }
+  },
   "activationEvents": [
     "onLanguage:tasknet",
     "workspaceContains:**/*.tn"

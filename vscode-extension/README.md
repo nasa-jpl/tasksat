@@ -26,6 +26,10 @@ environment's Python (a `.venv` in the workspace folder is found automatically).
 The older grammar-only extension *TaskNet* (`tasknet.tasknet`, from `vscode-dsl/`)
 is superseded by this one: uninstall it, as both define the `tasknet` language.
 
+**Restricted Mode.** In a folder you have not trusted, VS Code runs in Restricted
+Mode: `.tn` files are coloured and reports can be viewed, but Verify asks you to
+trust the folder first, since it runs a Python program.
+
 ## Features
 
 - **Language**: syntax highlighting, brackets, `//` comments for `.tn`.

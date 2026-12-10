@@ -140,6 +140,17 @@ async function run(ctx: vscode.ExtensionContext, uri: vscode.Uri, kind: RunKind,
       .then(c => c && runner.cancel());
     return;
   }
+  if (!vscode.workspace.isTrusted) {
+    // Restricted Mode: running the verifier executes a Python program, possibly the
+    // workspace's own .venv — exactly what Restricted Mode exists to prevent.
+    if (!quiet) {
+      void vscode.window.showWarningMessage(
+        'TaskSAT cannot verify in Restricted Mode: it would run a Python program. ' +
+        'Trust this folder to verify.', 'Manage Workspace Trust')
+        .then(c => c && vscode.commands.executeCommand('workbench.trust.manage'));
+    }
+    return;
+  }
   const doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri.toString());
   if (doc?.isDirty) await doc.save();
 
