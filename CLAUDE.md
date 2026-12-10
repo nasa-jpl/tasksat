@@ -161,7 +161,7 @@ the extension's global storage (`env-<wheel name>`, `.ready` marker; older envs 
 and pip-installs the wheel (Z3/PLY/matplotlib from PyPI — needs internet once). No
 settings, no pip, no git for the user. Builds without the wheel fall back to `tasksat`
 on PATH / `python3 -m tasksat`, with the "not installed" pip message.
-Publisher: `klaus-havelund` (the extension ID is `klaus-havelund.tasksat`).
+Publisher: `havelund` (the extension ID is `havelund.tasksat`) — a VS Code Marketplace name, unrelated to GitHub; set in `package.json` `"publisher"`.
 **Restricted Mode** (untrusted folder): `capabilities.untrustedWorkspaces = limited` —
 colouring and reports work, Verify refuses with a *Manage Workspace Trust* button
 (running the verifier executes a Python, possibly the workspace's `.venv`), and
@@ -224,7 +224,7 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
 - **Release**: `.github/workflows/release.yml` — on a `v*` tag, builds wheel + sdist +
   `.vsix`, smoke-tests the wheel outside the repo, attaches all to a GitHub Release.
   NOT done (needs the owner's accounts/tokens, and is public): `twine upload` to PyPI,
-  `vsce publish` (Marketplace publisher `klaus-havelund` must exist), `ovsx publish` (Open VSX).
+  `vsce publish` (Marketplace publisher `havelund` must exist), `ovsx publish` (Open VSX).
   Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
 - Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a
   `tasksat → src/smt` symlink on PYTHONPATH; read-only parser; wheel contents).
