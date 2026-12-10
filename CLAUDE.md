@@ -223,7 +223,7 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
 - **Dependencies**: runtime = ply, z3-solver (pinned exactly), matplotlib; extras `dev`
   (pytest) and `advisor` (anthropic). `requires-python >= 3.9` (vermin; tested with Apple's /usr/bin/python3 3.9.6 — the Python every Mac has).
   Graphviz stays optional. The advisor is repo-only (`tasksat_root()` = the checkout).
-- **Release**: `.github/workflows/release.yml` — on a `v*` tag, builds wheel + sdist +
+- **Release** (user-facing procedure: [RELEASING.md](RELEASING.md)): `.github/workflows/release.yml` — on a `v*` tag, builds wheel + sdist +
   `.vsix`, smoke-tests the wheel outside the repo, attaches all to a GitHub Release.
   **v0.1.0 published 2026-12-10**: https://github.com/nasa-jpl/tasksat/releases/tag/v0.1.0 .
   Users install from https://github.com/nasa-jpl/tasksat/releases/latest (the docs link
@@ -235,6 +235,8 @@ Since 2026-12-09 TaskSAT is installable: `pip install "git+https://github.com/na
   `id-token: write` permission). Global Azure DevOps PATs were retired 2026-12-01, so no PAT
   route. Fallback: upload the release's `.vsix` at marketplace.visualstudio.com/manage/publishers/havelund.
   The Marketplace rejects a version it already has: bump before tagging.
+  On "release X.Y.Z": follow RELEASING.md (bump both versions + lock file, CHANGELOG
+  entry, commit, push, tag, push tag), then watch the run and the Marketplace listing.
   NOT done: `twine upload` to PyPI, `ovsx publish` (Open VSX).
   Bump `version` in both `pyproject.toml` and `vscode-extension/package.json`.
 - Tests: [tests/test_packaging.py](tests/test_packaging.py) (installed layout via a

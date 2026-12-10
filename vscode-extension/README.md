@@ -105,21 +105,7 @@ npm run package      # -> tasksat-<version>.vsix (bundles the Python wheel into 
 code --install-extension tasksat-<version>.vsix
 ```
 
-**Releasing a new version.** Raise `version` in `vscode-extension/package.json` and in
-`pyproject.toml` (keep them equal), commit, then tag and push:
-
-```bash
-git tag -a v0.1.1 -m "TaskSAT 0.1.1" && git push origin v0.1.1
-```
-
-The *Release* workflow (`.github/workflows/release.yml`) builds the `.vsix` (with the
-verifier inside) and the Python package, test-installs the package on a clean machine,
-and publishes them as a GitHub Release, then publishes the `.vsix` to the VS Code
-Marketplace (Trusted Publishing — no token; the policy on the `havelund` publisher page
-names this repository and `release.yml`). Users get the update automatically. Add the
-changes to `CHANGELOG.md` first. If the Marketplace step fails, upload the release's
-`.vsix` by hand: marketplace.visualstudio.com/manage/publishers/havelund › TaskSAT ›
-`⋯` › *Update*.
+**Releasing a new version:** see [RELEASING.md](../RELEASING.md).
 
 **F5** from the repository root (`.vscode/launch.json`, "Run TaskSAT Extension")
 builds and opens an Extension Development Host on the repo.
