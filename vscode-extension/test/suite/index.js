@@ -80,6 +80,19 @@ const checks = [
     assert.strictEqual(meta('rover2').status, 'structure_only');
     assert.ok(fs.existsSync(path.join(latest('rover2'), 'structure.png')));
   }],
+  ['sidebar: a verified model shows its verdict and runs; click opens the file', async () => {
+    const { ModelItem } = extApi();
+    const item = new ModelItem(uri('rover2.tn'));
+    assert.strictEqual(item.description, 'structure only', `description: ${item.description}`);
+    assert.strictEqual(item.collapsibleState, vscode.TreeItemCollapsibleState.Collapsed, 'runs not listed');
+    assert.strictEqual(item.command.command, 'tasksat.openModel');
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+    await vscode.commands.executeCommand(item.command.command, ...item.command.arguments);
+    await new Promise(r => setTimeout(r, 1000));
+    assert.strictEqual(vscode.window.activeTextEditor?.document.uri.fsPath, uri('rover2.tn').fsPath);
+    const tabs = vscode.window.tabGroups.all.flatMap(g => g.tabs).map(t => t.label);
+    assert.ok(tabs.includes('TaskSAT: rover2'), tabs.join(', '));
+  }],
   ['show report opens a webview tab', async () => {
     await vscode.commands.executeCommand('tasksat.showReport', uri('rover2.tn'));
     await new Promise(r => setTimeout(r, 1500));

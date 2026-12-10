@@ -56,9 +56,10 @@ function formatRun(run: string): string {
 export class ModelItem extends vscode.TreeItem {
   constructor(readonly uri: vscode.Uri) {
     const name = modelName(uri);
-    const runs = listRuns(cwdFor(uri), name);
+    // Results are keyed by the model's path (modelKey), not its file stem.
+    const runs = listRuns(cwdFor(uri), modelKey(uri));
     super(name, runs.length ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None);
-    const meta = readMetadata(cwdFor(uri), name);
+    const meta = readMetadata(cwdFor(uri), modelKey(uri));
     this.contextValue = 'model';
     this.resourceUri = uri;
     this.iconPath = statusIcon(meta?.status);
@@ -68,7 +69,8 @@ export class ModelItem extends vscode.TreeItem {
       `**${name}** — ${statusLabel(meta?.status)}\n\n${rel}` +
       (meta?.timestamp ? `\n\nlast run ${new Date(meta.timestamp).toLocaleString()}` : '') +
       (meta?.duration_sec !== undefined ? ` (${meta.duration_sec} s)` : ''));
-    this.command = { command: 'tasksat.showReport', title: 'Show Report', arguments: [uri] };
+    // Click: open the file (and its report beside it, if it has one).
+    this.command = { command: 'tasksat.openModel', title: 'Open', arguments: [uri] };
   }
 }
 

@@ -69,9 +69,11 @@ export function activate(ctx: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('tasksat.deleteAllReports', async () => {
       if (await deleteAllReports()) afterDelete(ReportPanel.openModels(), true);
     }),
-    vscode.commands.registerCommand('tasksat.openModel', (a?: unknown) => {
+    vscode.commands.registerCommand('tasksat.openModel', async (a?: unknown) => {
       const uri = targetUri(a);
-      if (uri) void vscode.window.showTextDocument(uri);
+      if (!uri) return;
+      await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.One, preview: false });
+      if (readMetadata(cwdFor(uri), modelKey(uri))) ReportPanel.show(ctx, uri, 'latest', true);
     }),
     vscode.commands.registerCommand('tasksat.showReport', (a?: unknown, run?: string) => {
       const uri = targetUri(a);
